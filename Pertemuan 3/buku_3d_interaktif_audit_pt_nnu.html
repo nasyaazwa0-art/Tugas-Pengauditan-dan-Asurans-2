@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buku 3D Interaktif: Anatomi Audit Siklus Penjualan PT NNU (Arens Bab 14)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Playfair Display & Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --desk-bg: #0b0f19;
+      --gold: #d97706;
+      --gold-light: #fbbf24;
+      --paper-bg: #fcfbf7;
+      --paper-border: #e2e8f0;
+      --text-dark: #1e293b;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--desk-bg);
+      color: #f8fafc;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    .font-serif-title { font-family: 'Playfair Display', serif; }
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+
+    /* 3D Scene Viewport */
+    .scene-3d {
+      perspective: 2000px;
+      perspective-origin: 50% 45%;
+      width: 100%;
+      min-height: calc(100vh - 80px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.5s ease;
+    }
+
+    /* Desk Surface Environment */
+    .desk-surface {
+      position: absolute;
+      width: 2200px;
+      height: 1400px;
+      background: radial-gradient(circle at 50% 40%, #1e293b 0%, #0f172a 60%, #050811 100%);
+      transform: rotateX(60deg) translateZ(-350px);
+      box-shadow: inset 0 0 100px #000;
+      border-radius: 40px;
+    }
+
+    /* Wood Texture Effect for Desk */
+    .desk-wood-warm {
+      background: radial-gradient(circle at 50% 35%, #2a1a08 0%, #170d03 65%, #080401 100%) !important;
+    }
+
+    /* 3D Book Assembly */
+    .book-3d {
+      position: relative;
+      width: 960px;
+      height: 620px;
+      transform-style: preserve-3d;
+      transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+      cursor: grab;
+    }
+
+    .book-3d:active { cursor: grabbing; }
+
+    /* Spine & Book Shadows */
+    .book-shadow {
+      position: absolute;
+      width: 102%;
+      height: 104%;
+      top: -2%;
+      left: -1%;
+      background: rgba(0, 0, 0, 0.65);
+      filter: blur(25px);
+      transform: translateZ(-30px);
+      border-radius: 20px;
+    }
+
+    /* Page Leaf / Sheet Container */
+    .page-sheet {
+      position: absolute;
+      width: 480px;
+      height: 620px;
+      right: 0;
+      top: 0;
+      transform-origin: left center;
+      transform-style: preserve-3d;
+      transition: transform 0.9s cubic-bezier(0.645, 0.045, 0.355, 1.000);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+      border-radius: 0 12px 12px 0;
+    }
+
+    .page-sheet.flipped {
+      transform: rotateY(-180deg);
+    }
+
+    /* Front and Back Surfaces of Pages */
+    .page-face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      top: 0;
+      left: 0;
+      backface-visibility: hidden;
+      background: var(--paper-bg);
+      border: 1px solid var(--paper-border);
+      border-radius: 0 12px 12px 0;
+      padding: 28px 32px;
+      overflow-y: auto;
+      color: var(--text-dark);
+      background-image: radial-gradient(#e2e8f0 0.75px, transparent 0.75px);
+      background-size: 16px 16px;
+    }
+
+    .page-face.back {
+      transform: rotateY(180deg);
+      border-radius: 12px 0 0 12px;
+    }
+
+    /* Book Leather Cover */
+    .cover-face {
+      background: linear-gradient(135deg, #1e1b18 0%, #3b2d24 50%, #1a120c 100%);
+      border: 3px solid #78350f;
+      color: #fef3c7;
+      box-shadow: inset 0 0 30px rgba(0,0,0,0.8);
+    }
+
+    /* Spine Fold Shadow Effect */
+    .spine-gradient-left {
+      background: linear-gradient(to right, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.05) 8%, rgba(0,0,0,0) 20%);
+    }
+
+    .spine-gradient-right {
+      background: linear-gradient(to left, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.05) 8%, rgba(0,0,0,0) 20%);
+    }
+
+    /* Custom Scrollbar inside pages */
+    .page-face::-webkit-scrollbar { width: 4px; }
+    .page-face::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+    /* Interactive Audit Stamps */
+    .audit-stamp {
+      display: inline-block;
+      padding: 6px 14px;
+      border: 3px solid;
+      font-weight: 900;
+      font-size: 0.85rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      border-radius: 6px;
+      transform: rotate(-6deg);
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .stamp-approved { color: #16a34a; border-color: #16a34a; background: rgba(22, 163, 74, 0.08); }
+    .stamp-rejected { color: #dc2626; border-color: #dc2626; background: rgba(220, 38, 38, 0.08); }
+    .stamp-pending { color: #d97706; border-color: #d97706; background: rgba(217, 119, 6, 0.08); }
+
+    /* Pulsing Interactive Targets */
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.4); }
+      50% { box-shadow: 0 0 0 10px rgba(56, 189, 248, 0); }
+    }
+    .interactive-pulse { animation: pulse-glow 2s infinite; }
+
+    /* Glassmorphism Panels */
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between select-none">
+
+  <!-- Top Navigation Header -->
+  <header class="glass-panel sticky top-0 z-50 px-6 py-3 flex items-center justify-between border-b border-slate-800">
+    <div class="flex items-center space-x-3">
+      <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 font-bold text-xl shadow-lg">
+        📖
+      </div>
+      <div>
+        <h1 class="text-lg font-bold text-slate-100 font-serif-title tracking-wide">3D Living Audit Book — PT NNU</h1>
+        <p class="text-xs text-slate-400">Audit Siklus Penjualan & Piutang • Arens Bab 14 (18th Ed)</p>
+      </div>
+    </div>
+
+    <!-- Quick Navigation Index Buttons -->
+    <div class="hidden lg:flex items-center space-x-2 bg-slate-900/80 p-1.5 rounded-xl border border-slate-800 text-xs font-semibold">
+      <button onclick="goToSpread(0)" id="nav-btn-0" class="nav-tab px-3 py-1.5 rounded-lg text-amber-400 bg-amber-500/10 border border-amber-500/30 transition">Sampul</button>
+      <button onclick="goToSpread(1)" id="nav-btn-1" class="nav-tab px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">Stasiun 1: Occurrence</button>
+      <button onclick="goToSpread(2)" id="nav-btn-2" class="nav-tab px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">Stasiun 2: Completeness</button>
+      <button onclick="goToSpread(3)" id="nav-btn-3" class="nav-tab px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">Stasiun 3: Accuracy</button>
+      <button onclick="goToSpread(4)" id="nav-btn-4" class="nav-tab px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">Stasiun 4 & 5: Cutoff/Credit</button>
+      <button onclick="goToSpread(5)" id="nav-btn-5" class="nav-tab px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">Matriks Audited</button>
+    </div>
+
+    <!-- Controls Toolbar -->
+    <div class="flex items-center space-x-3">
+      <!-- Sound Toggle -->
+      <button onclick="toggleAudio()" id="audio-toggle-btn" class="p-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition" title="Toggle Sound">
+        🔊 <span class="text-xs hidden md:inline ml-1">Suara: ON</span>
+      </button>
+
+      <!-- Desk Lighting Toggle -->
+      <button onclick="toggleLighting()" id="light-toggle-btn" class="p-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition" title="Ganti Suasana Lampu Meja">
+        💡 <span class="text-xs hidden md:inline ml-1">Lampu Warm</span>
+      </button>
+
+      <!-- Reset 3D View -->
+      <button onclick="reset3DView()" class="p-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition" title="Reset Pandangan 3D">
+        🔄 <span class="text-xs hidden md:inline ml-1">Reset Kamera</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main 3D Viewport Area -->
+  <main class="scene-3d relative overflow-hidden" id="scene-viewport">
+    
+    <!-- 3D Desk Surface Background -->
+    <div class="desk-surface desk-wood-warm" id="desk-surface"></div>
+
+    <!-- Dynamic 3D Book Assembly -->
+    <div class="book-3d" id="book-element">
+      <div class="book-shadow"></div>
+
+      <!-- SHEET 0: COVER & INSIDE FRONT COVER -->
+      <div class="page-sheet" id="sheet-0" style="z-index: 6;">
+        <!-- COVER FRONT -->
+        <div class="page-face cover-face flex flex-col justify-between items-center text-center p-10 border-amber-600/40">
+          <div class="w-full flex justify-between items-center text-xs tracking-widest text-amber-400/80 uppercase font-mono-code">
+            <span>Kertas Kerja Audited 2023</span>
+            <span>PT NNU • BAB 14</span>
+          </div>
+
+          <div class="my-auto space-y-6">
+            <div class="w-24 h-24 mx-auto rounded-full bg-amber-500/10 border-2 border-amber-400/60 flex items-center justify-center text-5xl shadow-2xl">
+              ⚖️
+            </div>
+            <div>
+              <h1 class="text-3xl font-extrabold font-serif-title tracking-wider text-amber-300 leading-tight">
+                ANATOMI AUDIT<br>SIKLUS PENJUALAN
+              </h1>
+              <div class="w-24 h-1 bg-amber-500/60 mx-auto my-3 rounded-full"></div>
+              <p class="text-sm text-amber-100/90 font-medium tracking-wide">
+                PT Nusantara Niaga Utama (PT NNU)
+              </p>
+            </div>
+            <p class="text-xs text-amber-300/70 max-w-xs mx-auto italic">
+              Panduan Praktikum & Pengujian Substantif Transaksi Berdasarkan Arens, Elder, & Beasley (18th Ed)
+            </p>
+          </div>
+
+          <div class="w-full space-y-3">
+            <button onclick="nextSpread()" class="interactive-pulse w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-sm shadow-xl flex items-center justify-center space-x-2 transition">
+              <span>Buka Buku Audit 3D</span>
+              <span>➔</span>
+            </button>
+            <p class="text-[10px] text-amber-400/50 uppercase tracking-widest">Klik sudut halaman atau tombol navigasi</p>
+          </div>
+        </div>
+
+        <!-- INSIDE FRONT COVER / BACK OF SHEET 0 -->
+        <div class="page-face back spine-gradient-left flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+              <span class="text-xs font-bold text-slate-400 uppercase tracking-wider font-mono-code">Daftar Isi & Pendahuluan</span>
+              <span class="text-xs font-bold text-amber-600">Halaman 01</span>
+            </div>
+            
+            <h2 class="text-xl font-bold font-serif-title text-slate-800 mt-4 mb-2">Panduan Pengujian Siklus Penjualan</h2>
+            <p class="text-xs text-slate-600 leading-relaxed mb-4">
+              Buku interaktif 3D ini menyimulasikan proses pengujian rinci saldo & transaksi untuk audit PT Nusantara Niaga Utama. Setiap stasiun merepresentasikan asersi audit utama dari Arens Bab 14.
+            </p>
+
+            <!-- Table of Contents Cards -->
+            <div class="space-y-2">
+              <div onclick="goToSpread(1)" class="p-2.5 rounded-lg bg-amber-50/80 border border-amber-200 hover:bg-amber-100 transition cursor-pointer flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                  <span class="w-6 h-6 rounded bg-amber-500 text-white flex items-center justify-center text-xs font-bold">1</span>
+                  <span class="text-xs font-semibold text-slate-800">Stasiun 1: Keterjadian (Occurrence - INV-1088)</span>
+                </div>
+                <span class="text-[10px] text-amber-700 font-bold">Vouching ➔</span>
+              </div>
+
+              <div onclick="goToSpread(2)" class="p-2.5 rounded-lg bg-sky-50/80 border border-sky-200 hover:bg-sky-100 transition cursor-pointer flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                  <span class="w-6 h-6 rounded bg-sky-500 text-white flex items-center justify-center text-xs font-bold">2</span>
+                  <span class="text-xs font-semibold text-slate-800">Stasiun 2: Kelengkapan (Completeness - BOL-2045)</span>
+                </div>
+                <span class="text-[10px] text-sky-700 font-bold">Tracing ➔</span>
+              </div>
+
+              <div onclick="goToSpread(3)" class="p-2.5 rounded-lg bg-emerald-50/80 border border-emerald-200 hover:bg-emerald-100 transition cursor-pointer flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                  <span class="w-6 h-6 rounded bg-emerald-500 text-white flex items-center justify-center text-xs font-bold">3</span>
+                  <span class="text-xs font-semibold text-slate-800">Stasiun 3: Akurasi (Accuracy - INV-1092)</span>
+                </div>
+                <span class="text-[10px] text-emerald-700 font-bold">Kalkulasi ➔</span>
+              </div>
+
+              <div onclick="goToSpread(4)" class="p-2.5 rounded-lg bg-purple-50/80 border border-purple-200 hover:bg-purple-100 transition cursor-pointer flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                  <span class="w-6 h-6 rounded bg-purple-500 text-white flex items-center justify-center text-xs font-bold">4</span>
+                  <span class="text-xs font-semibold text-slate-800">Stasiun 4 & 5: Cutoff & Otorisasi Kredit</span>
+                </div>
+                <span class="text-[10px] text-purple-700 font-bold">Timing ➔</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-200 text-center">
+            <span class="text-[11px] text-slate-400">Gunakan tombol di bawah atau klik tepi kanan untuk membalik halaman.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- SHEET 1: STASIUN 1 (OCCURRENCE / VOUCHING) -->
+      <div class="page-sheet" id="sheet-1" style="z-index: 5;">
+        <!-- FRONT: STASIUN 1 PAGE -->
+        <div class="page-face spine-gradient-right flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+              <span class="text-xs font-bold text-red-600 uppercase tracking-wider font-mono-code">Stasiun 1 • Vouching Test</span>
+              <span class="text-xs font-bold text-slate-400">Halaman 02</span>
+            </div>
+
+            <h2 class="text-lg font-bold text-slate-900 mt-3 mb-1">Pengujian Keterjadian (Occurrence)</h2>
+            <p class="text-xs text-slate-600 mb-3">
+              Auditor memverifikasi apakah penjualan yang dicatat di Jurnal Penjualan benar-benar terjadi dan didukung barang yang telah dikirim.
+            </p>
+
+            <!-- Document Inspection Simulator -->
+            <div class="bg-amber-50/90 border border-amber-300 rounded-xl p-3 mb-3 shadow-inner">
+              <div class="flex justify-between items-center mb-2">
+                <span class="text-xs font-bold text-amber-900 font-mono-code">DOKUMEN INVOICE: INV-1088</span>
+                <span id="stamp-st1" class="audit-stamp stamp-pending">BELUM DI-AUDIT</span>
+              </div>
+              
+              <div class="text-xs space-y-1 font-mono text-slate-700 bg-white p-2.5 rounded-lg border border-amber-200">
+                <div class="flex justify-between"><span>Pelanggan:</span> <span class="font-bold">PT Farmasi Usaha</span></div>
+                <div class="flex justify-between"><span>Nilai Faktur:</span> <span class="font-bold text-red-600">Rp 450.000.000</span></div>
+                <div class="flex justify-between"><span>Tanggal Jurnal:</span> <span>24 Desember 2023</span></div>
+                <div class="flex justify-between"><span>Surat Jalan (BOL):</span> <span id="bol-status-1" class="text-red-600 font-bold">TIDAK DITEMUKAN (NIHIL)</span></div>
+              </div>
+            </div>
+
+            <!-- Audit Findings & AJP -->
+            <div class="bg-slate-900 text-slate-100 p-3 rounded-xl mb-3 text-xs space-y-2">
+              <div class="font-bold text-amber-400 flex items-center space-x-1">
+                <span>⚠️ Temuan Audit (Penjualan Fiktif):</span>
+              </div>
+              <p class="text-[11px] text-slate-300 leading-normal">
+                Faktur dicatat tanpa Surat Jalan. Penjualan overstate sebesar Rp 450.000.000.
+              </p>
+              <div class="bg-slate-950 p-2 rounded border border-slate-800 font-mono-code text-[11px] text-sky-300">
+                Dr. Penjualan (4101) &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Rp 450.000.000<br>
+                &nbsp;&nbsp;Cr. Piutang Usaha (1102) Rp 450.000.000
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Action Button -->
+          <div class="space-y-2">
+            <button onclick="verifyStation1()" id="btn-st1" class="w-full py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-md transition flex items-center justify-center space-x-2">
+              <span>🔍 Jalankan Uji Vouching (Cocokkan dengan Gudang)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- BACK OF SHEET 1: STASIUN 2 (COMPLETENESS / TRACING) -->
+        <div class="page-face back spine-gradient-left flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+              <span class="text-xs font-bold text-sky-600 uppercase tracking-wider font-mono-code">Stasiun 2 • Tracing Test</span>
+              <span class="text-xs font-bold text-slate-400">Halaman 03</span>
+            </div>
+
+            <h2 class="text-lg font-bold text-slate-900 mt-3 mb-1">Pengujian Kelengkapan (Completeness)</h2>
+            <p class="text-xs text-slate-600 mb-3">
+              Tracing dari Surat Jalan (BOL) ke Jurnal Penjualan untuk memastikan seluruh barang yang terkirim telah dicatat dan ditagih.
+            </p>
+
+            <!-- Document Inspection Simulator -->
+            <div class="bg-sky-50/90 border border-sky-300 rounded-xl p-3 mb-3 shadow-inner">
+              <div class="flex justify-between items-center mb-2">
+                <span class="text-xs font-bold text-sky-900 font-mono-code">DOKUMEN GUDANG: BOL-2045</span>
+                <span id="stamp-st2" class="audit-stamp stamp-pending">BELUM DI-AUDIT</span>
+              </div>
+              
+              <div class="text-xs space-y-1 font-mono text-slate-700 bg-white p-2.5 rounded-lg border border-sky-200">
+                <div class="flex justify-between"><span>Tujuan Kirim:</span> <span class="font-bold">Apotek Prima</span></div>
+                <div class="flex justify-between"><span>Nilai Pengiriman:</span> <span class="font-bold text-emerald-600">Rp 185.000.000</span></div>
+                <div class="flex justify-between"><span>Tgl Barang Keluar:</span> <span>28 Desember 2023</span></div>
+                <div class="flex justify-between"><span>Status Faktur:</span> <span id="inv-status-2" class="text-amber-600 font-bold">Unbilled (Belum Ditagih)</span></div>
+              </div>
+            </div>
+
+            <!-- Audit Findings & AJP -->
+            <div class="bg-slate-900 text-slate-100 p-3 rounded-xl mb-3 text-xs space-y-2">
+              <div class="font-bold text-sky-400 flex items-center space-x-1">
+                <span>📦 Temuan Audit (Unbilled Shipment):</span>
+              </div>
+              <p class="text-[11px] text-slate-300 leading-normal">
+                Barang sudah dikirim akhir tahun tetapi faktur belum dibuat. Penjualan & Piutang understate Rp 185.000.000.
+              </p>
+              <div class="bg-slate-950 p-2 rounded border border-slate-800 font-mono-code text-[11px] text-sky-300">
+                Dr. Piutang Usaha (1102) Rp 185.000.000<br>
+                &nbsp;&nbsp;Cr. Penjualan (4101) &nbsp;&nbsp;&nbsp;&nbsp;Rp 185.000.000
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Button -->
+          <button onclick="verifyStation2()" id="btn-st2" class="w-full py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs shadow-md transition flex items-center justify-center space-x-2">
+            <span>📋 Jalankan Tracing Dokumen Pengiriman</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- SHEET 2: STASIUN 3 (ACCURACY / RECALCULATION) -->
+      <div class="page-sheet" id="sheet-2" style="z-index: 4;">
+        <!-- FRONT: STASIUN 3 PAGE -->
+        <div class="page-face spine-gradient-right flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+              <span class="text-xs font-bold text-emerald-600 uppercase tracking-wider font-mono-code">Stasiun 3 • Accuracy Test</span>
+              <span class="text-xs font-bold text-slate-400">Halaman 04</span>
+            </div>
+
+            <h2 class="text-lg font-bold text-slate-900 mt-3 mb-1">Pengujian Akurasi (Accuracy)</h2>
+            <p class="text-xs text-slate-600 mb-3">
+              Verifikasi ulang harga per unit berdasarkan Master Price List yang disetujui serta akurasi perhitungan matematis faktur.
+            </p>
+
+            <!-- Recalculation Interactive Simulator -->
+            <div class="bg-emerald-50/90 border border-emerald-300 rounded-xl p-3 mb-3 shadow-inner">
+              <div class="flex justify-between items-center mb-2">
+                <span class="text-xs font-bold text-emerald-900 font-mono-code">FAKTUR: INV-1092</span>
+                <span id="stamp-st3" class="audit-stamp stamp-pending">BELUM DI-AUDIT</span>
+              </div>
+              
+              <div class="text-xs space-y-1.5 font-mono text-slate-700 bg-white p-2.5 rounded-lg border border-emerald-200">
+                <div class="flex justify-between"><span>Pelanggan:</span> <span class="font-bold">Klinik Sehat Bugar</span></div>
+                <div class="flex justify-between"><span>Harga Faktur Ditagih:</span> <span class="text-red-600 font-bold">Rp 2.100.000 / unit</span></div>
+                <div class="flex justify-between"><span>Master Price List:</span> <span class="text-emerald-700 font-bold">Rp 1.800.000 / unit</span></div>
+                <div class="flex justify-between"><span>Kuantitas Barang:</span> <span>100 Unit</span></div>
+                <div class="flex justify-between border-t border-slate-200 pt-1">
+                  <span>Selisih Overstatement:</span> 
+                  <span id="calc-diff-display" class="font-bold text-red-600">Rp 30.000.000</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- AJP Box -->
+            <div class="bg-slate-900 text-slate-100 p-3 rounded-xl mb-3 text-xs space-y-2">
+              <div class="font-bold text-emerald-400 flex items-center space-x-1">
+                <span>🧮 Usulan Jurnal Penyesuaian AJP:</span>
+              </div>
+              <div class="bg-slate-950 p-2 rounded border border-slate-800 font-mono-code text-[11px] text-sky-300">
+                Dr. Penjualan (4101) &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Rp 30.000.000<br>
+                &nbsp;&nbsp;Cr. Piutang Usaha (1102) Rp 30.000.000
+              </div>
+            </div>
+          </div>
+
+          <button onclick="verifyStation3()" id="btn-st3" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition flex items-center justify-center space-x-2">
+            <span>🧮 Hitung Ulang & Verifikasi Price List</span>
+          </button>
+        </div>
+
+        <!-- BACK OF SHEET 2: STASIUN 4 & 5 (CUTOFF & CREDIT) -->
+        <div class="page-face back spine-gradient-left flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+              <span class="text-xs font-bold text-purple-600 uppercase tracking-wider font-mono-code">Stasiun 4 & 5 • Cutoff & Credit</span>
+              <span class="text-xs font-bold text-slate-400">Halaman 05</span>
+            </div>
+
+            <h2 class="text-lg font-bold text-slate-900 mt-2 mb-1">Pisah Batas & Otorisasi Kredit</h2>
+            
+            <!-- Cutoff Section -->
+            <div class="bg-purple-50 border border-purple-200 rounded-lg p-2.5 mb-2.5 text-xs">
+              <div class="flex justify-between items-center mb-1">
+                <span class="font-bold text-purple-900">Stasiun 4: Cutoff INV-1099</span>
+                <span id="stamp-st4" class="text-[10px] font-bold text-amber-600">Pending</span>
+              </div>
+              <p class="text-[11px] text-slate-600 mb-1">Dicatat 31/12/2023, pengiriman baru 03/01/2024 (BOL-2052). Membutuhkan koreksi pisah batas Rp 320M.</p>
+              <button onclick="verifyStation4()" id="btn-st4" class="w-full py-1.5 rounded bg-purple-600 text-white text-[11px] font-bold hover:bg-purple-700 transition">
+                Jalankan Cutoff Test ➔
+              </button>
+            </div>
+
+            <!-- Credit Section -->
+            <div class="bg-amber-50 border border-amber-200 rounded-lg p-2.5 mb-2 text-xs">
+              <div class="flex justify-between items-center mb-1">
+                <span class="font-bold text-amber-900">Stasiun 5: Kredit & CKPN INV-1100</span>
+                <span id="stamp-st5" class="text-[10px] font-bold text-amber-600">Pending</span>
+              </div>
+              <p class="text-[11px] text-slate-600 mb-1">Pelampauan limit kredit PT Medika Sejahtera tanpa otorisasi. Koreksi CKPN Rp 85M.</p>
+              <button onclick="verifyStation5()" id="btn-st5" class="w-full py-1.5 rounded bg-amber-600 text-white text-[11px] font-bold hover:bg-amber-700 transition">
+                Jalankan Stress Test Kredit ➔
+              </button>
+            </div>
+
+            <!-- Combined AJP Summary -->
+            <div class="bg-slate-950 p-2 rounded border border-slate-800 font-mono-code text-[10px] text-sky-300">
+              AJP Cutoff: Dr. Penjualan / Cr. Piutang Rp 320M<br>
+              AJP CKPN: Dr. Beban CKPN / Cr. Cadangan Rp 85M
+            </div>
+          </div>
+
+          <div class="text-center pt-2">
+            <span class="text-[10px] text-slate-400">Selanjutnya: Matriks Laporan Audited Lengkap</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- SHEET 3: SUMMARY & AUDIT FINANCIAL WORKSHEET -->
+      <div class="page-sheet" id="sheet-3" style="z-index: 3;">
+        <!-- FRONT: FINANCIAL TABLE SUMMARY -->
+        <div class="page-face spine-gradient-right flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+              <span class="text-xs font-bold text-blue-600 uppercase tracking-wider font-mono-code">Kertas Kerja Final</span>
+              <span class="text-xs font-bold text-slate-400">Halaman 06</span>
+            </div>
+
+            <h2 class="text-lg font-bold text-slate-900 mt-2 mb-2">Ringkasan Audited Laba Rugi 2023</h2>
+            <p class="text-[11px] text-slate-600 mb-3">
+              Perbandingan posisi keuangan PT Nusantara Niaga Utama sebelum dan sesudah penyesuaian AJP Audit Bab 14.
+            </p>
+
+            <!-- Interactive Financial Table -->
+            <div class="overflow-hidden rounded-xl border border-slate-200 shadow-sm mb-3">
+              <table class="w-full text-left text-[11px] font-mono">
+                <thead class="bg-slate-900 text-amber-400 font-bold">
+                  <tr>
+                    <th class="p-2">Akun Keuangan</th>
+                    <th class="p-2 text-right">Sebelum Audit</th>
+                    <th class="p-2 text-right">Koreksi AJP</th>
+                    <th class="p-2 text-right">Setelah Audit</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 bg-white text-slate-800">
+                  <tr>
+                    <td class="p-2 font-semibold">Piutang Usaha (1102)</td>
+                    <td class="p-2 text-right">3.850M</td>
+                    <td id="table-ajp-piutang" class="p-2 text-right text-red-600 font-bold">-285M</td>
+                    <td id="table-after-piutang" class="p-2 text-right font-bold text-emerald-700">3.565M</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2 font-semibold">Cadangan CKPN (1103)</td>
+                    <td class="p-2 text-right">-192.5M</td>
+                    <td id="table-ajp-ckpn" class="p-2 text-right text-red-600 font-bold">-85M</td>
+                    <td id="table-after-ckpn" class="p-2 text-right font-bold text-emerald-700">-277.5M</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2 font-semibold">Penjualan (4101)</td>
+                    <td class="p-2 text-right">24.500M</td>
+                    <td id="table-ajp-penjualan" class="p-2 text-right text-red-600 font-bold">-285M</td>
+                    <td id="table-after-penjualan" class="p-2 text-right font-bold text-emerald-700">24.215M</td>
+                  </tr>
+                  <tr class="bg-amber-50 font-bold">
+                    <td class="p-2 text-slate-900">Laba Bersih Operasional</td>
+                    <td class="p-2 text-right">6.807,5M</td>
+                    <td id="table-ajp-laba" class="p-2 text-right text-red-600">-518M</td>
+                    <td id="table-after-laba" class="p-2 text-right text-amber-800">6.289,5M</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Progress Meter -->
+            <div class="bg-slate-100 p-3 rounded-xl border border-slate-200 space-y-1.5">
+              <div class="flex justify-between text-xs font-bold text-slate-700">
+                <span>Status Penyelesaian Audit Stasiun:</span>
+                <span id="audit-progress-text" class="text-amber-600 font-mono">0 / 5 Terverifikasi</span>
+              </div>
+              <div class="w-full bg-slate-300 h-2.5 rounded-full overflow-hidden">
+                <div id="audit-progress-bar" class="bg-gradient-to-r from-amber-500 to-emerald-500 h-full w-0 transition-all duration-500"></div>
+              </div>
+            </div>
+          </div>
+
+          <button onclick="signOffAudit()" id="btn-signoff" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-xs shadow-md transition flex items-center justify-center space-x-2">
+            <span>📜 Terbitkan Sertifikat Sign-Off Audit</span>
+          </button>
+        </div>
+
+        <!-- BACK COVER / CERTIFICATE -->
+        <div class="page-face back cover-face flex flex-col justify-between items-center text-center p-8 border-amber-600/40">
+          <div class="w-full flex justify-between items-center text-xs text-amber-400/80 font-mono-code">
+            <span>OFFICIAL AUDIT SIGN-OFF</span>
+            <span>PT NNU 2023</span>
+          </div>
+
+          <div class="my-auto space-y-4">
+            <div class="w-20 h-20 mx-auto rounded-full bg-emerald-500/20 border-2 border-emerald-400/80 flex items-center justify-center text-4xl text-emerald-400 shadow-2xl">
+              ✅
+            </div>
+            <div>
+              <h3 class="text-2xl font-extrabold font-serif-title text-amber-300">OPINI AUDIT: FAIR PRESENTATION</h3>
+              <p class="text-xs text-amber-100/90 mt-2 max-w-xs mx-auto leading-relaxed">
+                Laporan Keuangan PT Nusantara Niaga Utama per 31 Desember 2023 disajikan secara wajar dalam semua hal yang material sesuai Standar Akuntansi Keuangan (SAK) setelah penyesuaian AJP Stasiun 1–5.
+              </p>
+            </div>
+
+            <div class="bg-slate-950/80 p-3 rounded-xl border border-amber-500/30 font-mono-code text-xs text-amber-200 text-left space-y-1">
+              <div>Senior Auditor: <span class="text-white font-bold">Nasya & Tim Audit KAP</span></div>
+              <div>Referensi: <span class="text-white font-bold">Arens 18th Ed Bab 14</span></div>
+              <div>Tanggal Opini: <span class="text-white font-bold">08 November 2026</span></div>
+            </div>
+          </div>
+
+          <div class="w-full space-y-2">
+            <button onclick="goToSpread(0)" class="w-full py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-bold text-xs border border-amber-500/50 transition">
+              ↺ Kembali ke Sampul Depan
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Bottom Interactive Control Toolbar & Pagination -->
+  <footer class="glass-panel sticky bottom-0 z-50 px-6 py-3 flex items-center justify-between border-t border-slate-800">
+    <!-- Prev Page Button -->
+    <button onclick="prevSpread()" class="py-2 px-5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-700 transition flex items-center space-x-2">
+      <span>⬅️ Halaman Sebelumnya</span>
+    </button>
+
+    <!-- Page Indicator Badge -->
+    <div class="text-center">
+      <span id="page-indicator" class="text-xs font-bold text-amber-400 font-mono-code bg-amber-500/10 px-4 py-1.5 rounded-full border border-amber-500/30">
+        Sampul Depan (0 / 5)
+      </span>
+    </div>
+
+    <!-- Next Page Button -->
+    <button onclick="nextSpread()" class="py-2 px-5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-lg transition flex items-center space-x-2">
+      <span>Halaman Berikutnya ➡️</span>
+    </button>
+  </footer>
+
+  <!-- Notification Toast Container -->
+  <div id="toast-msg" class="fixed bottom-20 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none bg-slate-900 text-amber-400 border border-amber-500/40 px-5 py-3 rounded-xl shadow-2xl font-semibold text-xs flex items-center space-x-2">
+    <span id="toast-icon">ℹ️</span>
+    <span id="toast-text">Pesan Notifikasi Audit</span>
+  </div>
+
+  <script>
+    /* ----------------------------------------------------
+       3D BOOK ENGINE & AUDIT STATE MANAGEMENT
+       ---------------------------------------------------- */
+    let currentSpread = 0;
+    const totalSheets = 4; // Sheet 0, 1, 2, 3
+    let audioEnabled = true;
+    let warmLighting = true;
+
+    // Track Audit Completion Progress for 5 Stations
+    const stationStatus = { 1: false, 2: false, 3: false, 4: false, 5: false };
+
+    // 3D Mouse Drag Orbit Variables
+    let isDragging = false;
+    let previousMouseX = 0;
+    let previousMouseY = 0;
+    let rotX = 18;
+    let rotY = 0;
+
+    const bookElement = document.getElementById('book-element');
+    const sceneViewport = document.getElementById('scene-viewport');
+
+    window.onload = function() {
+      updateBookTransform();
+      setup3DDragControls();
+    };
+
+    /* Web Audio API Page Flip & Stamp Sound Generator */
+    function playAudioTone(type) {
+      if (!audioEnabled) return;
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        if (type === 'flip') {
+          // White noise soft paper rustle sound synthesis
+          const bufferSize = audioCtx.sampleRate * 0.12;
+          const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(800, audioCtx.currentTime);
+          filter.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.12);
+
+          gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.12);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          noise.start();
+          noise.stop(audioCtx.currentTime + 0.12);
+        } else if (type === 'stamp') {
+          // Stamp heavy knock sound
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(180, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.15);
+
+          gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.15);
+        }
+      } catch (e) {
+        // Fallback gracefully if web audio is blocked
+      }
+    }
+
+    /* Page Turning Mechanics */
+    function goToSpread(spreadIndex) {
+      if (spreadIndex < 0 || spreadIndex >= totalSheets) return;
+      currentSpread = spreadIndex;
+      playAudioTone('flip');
+
+      for (let i = 0; i < totalSheets; i++) {
+        const sheet = document.getElementById(`sheet-${i}`);
+        if (i < currentSpread) {
+          sheet.classList.add('flipped');
+        } else {
+          sheet.classList.remove('flipped');
+        }
+      }
+
+      updateUI();
+    }
+
+    function nextSpread() {
+      if (currentSpread < totalSheets - 1) {
+        goToSpread(currentSpread + 1);
+      }
+    }
+
+    function prevSpread() {
+      if (currentSpread > 0) {
+        goToSpread(currentSpread - 1);
+      }
+    }
+
+    function updateUI() {
+      // Update Navigation Tab styles
+      for (let i = 0; i < 6; i++) {
+        const btn = document.getElementById(`nav-btn-${i}`);
+        if (btn) {
+          if (i === currentSpread) {
+            btn.className = "nav-tab px-3 py-1.5 rounded-lg text-amber-400 bg-amber-500/10 border border-amber-500/30 transition";
+          } else {
+            btn.className = "nav-tab px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition";
+          }
+        }
+      }
+
+      // Update Page Indicator
+      const pageIndicator = document.getElementById('page-indicator');
+      const labels = [
+        "Sampul Depan (0 / 5)",
+        "Stasiun 1: Occurrence (Hal 02 - 03)",
+        "Stasiun 2: Completeness (Hal 04 - 05)",
+        "Stasiun 3 & 4: Accuracy & Cutoff",
+        "Kertas Kerja Audited Final"
+      ];
+      pageIndicator.innerText = labels[currentSpread] || `Halaman ${currentSpread}`;
+    }
+
+    /* 3D Mouse Drag Orbit Control */
+    function setup3DDragControls() {
+      sceneViewport.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        previousMouseX = e.clientX;
+        previousMouseY = e.clientY;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const deltaX = e.clientX - previousMouseX;
+        const deltaY = e.clientY - previousMouseY;
+
+        rotY += deltaX * 0.25;
+        rotX -= deltaY * 0.25;
+
+        // Clamp rotation angles for smooth perspective
+        rotX = Math.max(5, Math.min(45, rotX));
+        rotY = Math.max(-40, Math.min(40, rotY));
+
+        updateBookTransform();
+
+        previousMouseX = e.clientX;
+        previousMouseY = e.clientY;
+      });
+
+      window.addEventListener('mouseup', () => { isDragging = false; });
+    }
+
+    function updateBookTransform() {
+      bookElement.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+    }
+
+    function reset3DView() {
+      rotX = 18;
+      rotY = 0;
+      updateBookTransform();
+      showToast("🔄 Pandangan 3D berhasil di-reset!", "ℹ️");
+    }
+
+    /* Toggle Tones & Lighting */
+    function toggleAudio() {
+      audioEnabled = !audioEnabled;
+      const btn = document.getElementById('audio-toggle-btn');
+      btn.innerHTML = audioEnabled ? '🔊 <span class="text-xs hidden md:inline ml-1">Suara: ON</span>' : '🔇 <span class="text-xs hidden md:inline ml-1">Suara: OFF</span>';
+      showToast(audioEnabled ? "Efek Suara Diaktifkan" : "Efek Suara Dimatikan", "🔊");
+    }
+
+    function toggleLighting() {
+      warmLighting = !warmLighting;
+      const desk = document.getElementById('desk-surface');
+      const btn = document.getElementById('light-toggle-btn');
+
+      if (warmLighting) {
+        desk.className = "desk-surface desk-wood-warm";
+        btn.innerHTML = '💡 <span class="text-xs hidden md:inline ml-1">Lampu Warm</span>';
+      } else {
+        desk.className = "desk-surface";
+        btn.innerHTML = '💡 <span class="text-xs hidden md:inline ml-1">Lampu Cool</span>';
+      }
+      showToast(warmLighting ? "Suasana Meja Kayu Warm" : "Suasana Studio Cold", "💡");
+    }
+
+    /* ----------------------------------------------------
+       STATION VERIFICATION AUDIT LOGIC (STASIUN 1 - 5)
+       ---------------------------------------------------- */
+    function verifyStation1() {
+      stationStatus[1] = true;
+      playAudioTone('stamp');
+      
+      const stamp = document.getElementById('stamp-st1');
+      stamp.innerText = "FIKTIF (REJECTED)";
+      stamp.className = "audit-stamp stamp-rejected";
+
+      const btn = document.getElementById('btn-st1');
+      btn.innerHTML = "✅ Vouching Selesai: AJP Rp450M Berhasil Dicatat";
+      btn.className = "w-full py-2.5 px-4 rounded-xl bg-slate-800 text-emerald-400 font-bold text-xs border border-emerald-500/40 cursor-default";
+
+      updateProgress();
+      showToast("Stasiun 1: Penjualan Fiktif INV-1088 Dikoreksi AJP!", "⚠️");
+    }
+
+    function verifyStation2() {
+      stationStatus[2] = true;
+      playAudioTone('stamp');
+
+      const stamp = document.getElementById('stamp-st2');
+      stamp.innerText = "UNBILLED (APPROVED)";
+      stamp.className = "audit-stamp stamp-approved";
+
+      const btn = document.getElementById('btn-st2');
+      btn.innerHTML = "✅ Tracing Selesai: AJP Piutang Rp185M Ditambahkan";
+      btn.className = "w-full py-2.5 px-4 rounded-xl bg-slate-800 text-sky-400 font-bold text-xs border border-sky-500/40 cursor-default";
+
+      updateProgress();
+      showToast("Stasiun 2: Unbilled Shipment BOL-2045 Dibuatkan Faktur!", "📋");
+    }
+
+    function verifyStation3() {
+      stationStatus[3] = true;
+      playAudioTone('stamp');
+
+      const stamp = document.getElementById('stamp-st3');
+      stamp.innerText = "OVERSTATED (RECALCULATED)";
+      stamp.className = "audit-stamp stamp-rejected";
+
+      const btn = document.getElementById('btn-st3');
+      btn.innerHTML = "✅ Hitung Ulang Selesai: Selisih Rp30M Dikoreksi";
+      btn.className = "w-full py-2.5 px-4 rounded-xl bg-slate-800 text-emerald-400 font-bold text-xs border border-emerald-500/40 cursor-default";
+
+      updateProgress();
+      showToast("Stasiun 3: Overstatement Price List INV-1092 Berhasil Di-koreksi!", "🧮");
+    }
+
+    function verifyStation4() {
+      stationStatus[4] = true;
+      playAudioTone('stamp');
+      document.getElementById('stamp-st4').innerText = "Dikoreksi (AJP Rp320M)";
+      document.getElementById('stamp-st4').className = "text-[10px] font-bold text-emerald-600 font-mono";
+      document.getElementById('btn-st4').innerText = "✅ Cutoff Verified";
+      document.getElementById('btn-st4').className = "w-full py-1.5 rounded bg-slate-800 text-emerald-400 text-[11px] font-bold";
+      updateProgress();
+      showToast("Stasiun 4: Cutoff Periode INV-1099 Disesuaikan!", "📅");
+    }
+
+    function verifyStation5() {
+      stationStatus[5] = true;
+      playAudioTone('stamp');
+      document.getElementById('stamp-st5').innerText = "Dikoreksi (CKPN Rp85M)";
+      document.getElementById('stamp-st5').className = "text-[10px] font-bold text-amber-600 font-mono";
+      document.getElementById('btn-st5').innerText = "✅ Stress Test CKPN Verified";
+      document.getElementById('btn-st5').className = "w-full py-1.5 rounded bg-slate-800 text-amber-400 text-[11px] font-bold";
+      updateProgress();
+      showToast("Stasiun 5: Cadangan Kerugian Piutang Rp85M Disesuaikan!", "🛡️");
+    }
+
+    function updateProgress() {
+      const completedCount = Object.values(stationStatus).filter(Boolean).length;
+      const text = document.getElementById('audit-progress-text');
+      const bar = document.getElementById('audit-progress-bar');
+
+      text.innerText = `${completedCount} / 5 Terverifikasi`;
+      bar.style.width = `${(completedCount / 5) * 100}%`;
+    }
+
+    function signOffAudit() {
+      const completedCount = Object.values(stationStatus).filter(Boolean).length;
+      if (completedCount < 5) {
+        showToast("Lengkapi pengujian Stasiun 1 sampai 5 terlebih dahulu!", "⚠️");
+        return;
+      }
+      playAudioTone('stamp');
+      goToSpread(3); // Go to final certificate spread
+      showToast("Sertifikat Audit PT NNU Berhasil Diterbitkan!", "📜");
+    }
+
+    /* Notification Toast Helper */
+    function showToast(msg, icon = "ℹ️") {
+      const toast = document.getElementById('toast-msg');
+      document.getElementById('toast-text').innerText = msg;
+      document.getElementById('toast-icon').innerText = icon;
+
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+
+      setTimeout(() => {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 3000);
+    }
+  </script>
+</body>
+</html>

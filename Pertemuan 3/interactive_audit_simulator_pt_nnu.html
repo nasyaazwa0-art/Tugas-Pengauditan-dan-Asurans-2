@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Anatomi Interaktif Audit Siklus Penjualan PT NNU (Arens Bab 14)</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              400: '#38bdf8',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              800: '#075985',
+              900: '#0c4a6e',
+              950: '#082f49'
+            },
+            slate: {
+              850: '#151e2e',
+              900: '#0f172a',
+              950: '#090d16'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'Segoe UI', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Fira Code', 'Consolas', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+  
+  <!-- Google Fonts & Lucide Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #38bdf8; }
+
+    /* Keyframe Animations */
+    @keyframes pulse-glow {
+      0%, 100% { filter: drop-shadow(0 0 15px rgba(56, 189, 248, 0.6)); }
+      50% { filter: drop-shadow(0 0 25px rgba(56, 189, 248, 0.9)); }
+    }
+    @keyframes laser-scan {
+      0% { transform: translateY(0px) scaleX(0.8); opacity: 0.4; }
+      50% { transform: translateY(60px) scaleX(1.1); opacity: 0.9; }
+      100% { transform: translateY(0px) scaleX(0.8); opacity: 0.4; }
+    }
+    @keyframes float-badge {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .animate-laser { animation: laser-scan 2.5s infinite ease-in-out; }
+    .animate-glow { animation: pulse-glow 2s infinite ease-in-out; }
+    .animate-float { animation: float-badge 3s infinite ease-in-out; }
+    
+    .glass-panel {
+      background: rgba(30, 41, 59, 0.75);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    
+    .isometric-node {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+    }
+    .isometric-node:hover {
+      filter: brightness(1.25) drop-shadow(0 8px 16px rgba(56, 189, 248, 0.4));
+      transform: translateY(-4px);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col selection:bg-brand-500 selection:text-white">
+
+  <!-- Header Nav -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="bg-brand-500/10 p-2 rounded-xl border border-brand-500/30 text-brand-400">
+          <i data-lucide="shield-check" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-lg leading-none text-white tracking-tight">Rig Audit Isometrik — PT NNU</h1>
+          <p class="text-xs text-slate-400 mt-1">Audit Siklus Penjualan & Penagihan (Arens & Elder, Bab 14)</p>
+        </div>
+      </div>
+      
+      <div class="flex items-center space-x-3">
+        <button id="btn-sound-toggle" onclick="toggleSound()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold flex items-center gap-2 border border-slate-700 transition">
+          <i data-lucide="volume-2" id="icon-sound" class="w-4 h-4 text-brand-400"></i>
+          <span id="txt-sound">Audio: ON</span>
+        </button>
+        <button onclick="toggleDocInspectorModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold flex items-center gap-2 border border-slate-700 transition">
+          <i data-lucide="file-search" class="w-4 h-4 text-emerald-400"></i>
+          <span>Inspeksi Dokumen</span>
+        </button>
+        <button onclick="toggleSummaryModal()" class="px-3.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold flex items-center gap-2 shadow-lg shadow-brand-600/20 transition">
+          <i data-lucide="calculator" class="w-4 h-4"></i>
+          <span>Rekap AJP & Dampak L/R</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Left Column: Workbench Visualizer & Station Selector (7 Cols) -->
+    <div class="lg:col-span-7 flex flex-col gap-6">
+      
+      <!-- Top Station Selector Cards -->
+      <div class="glass-panel p-4 rounded-2xl">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <i data-lucide="sliders" class="w-4 h-4 text-brand-400"></i> Pilih Stasiun Audit Uji (TOC / STOT)
+          </span>
+          <span class="text-xs bg-slate-800 text-brand-400 px-2.5 py-0.5 rounded-full border border-slate-700 font-mono" id="current-station-badge">Station 1 Active</span>
+        </div>
+        
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2" id="station-buttons-container">
+          <!-- Buttons dynamically injected & bound -->
+        </div>
+      </div>
+
+      <!-- Isometric 3D Visual Rig Canvas -->
+      <div class="glass-panel p-4 rounded-2xl relative overflow-hidden flex flex-col items-center justify-center min-h-[380px] border border-slate-800">
+        
+        <!-- Status Overlay Badge -->
+        <div class="absolute top-4 left-4 z-10 flex items-center gap-2 bg-slate-900/90 backdrop-blur px-3 py-1.5 rounded-xl border border-slate-700/80 text-xs">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+          <span class="text-slate-300 font-medium">Status Rig: <span id="rig-status-text" class="text-emerald-400 font-semibold">Aktif Memindai</span></span>
+        </div>
+
+        <div class="absolute top-4 right-4 z-10 text-right">
+          <div class="text-[10px] text-slate-400 font-mono">ASERSION TYPE</div>
+          <div id="assertion-tag" class="text-xs font-bold text-brand-400 font-mono bg-brand-950/80 px-2.5 py-1 rounded-md border border-brand-500/30">
+            OCCURRENCE (KETERJADIAN)
+          </div>
+        </div>
+
+        <!-- SVG Workbench Isometric Graphic -->
+        <svg viewBox="0 0 800 420" class="w-full h-auto drop-shadow-2xl select-none" id="svg-rig">
+          <defs>
+            <!-- Gradients -->
+            <linearGradient id="grid-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#1e293b" />
+              <stop offset="100%" stop-color="#0f172a" />
+            </linearGradient>
+            <linearGradient id="conveyor-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#0284c7" stop-opacity="0.2" />
+              <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.8" />
+              <stop offset="100%" stop-color="#0284c7" stop-opacity="0.2" />
+            </linearGradient>
+            <linearGradient id="laser-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#ef4444" stop-opacity="0.8" />
+              <stop offset="100%" stop-color="#ef4444" stop-opacity="0.0" />
+            </linearGradient>
+            <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="8" result="blur" />
+              <feComposite in="SourceGraphic" in2="blur" operator="over" />
+            </filter>
+          </defs>
+
+          <!-- Grid Lines Ground Isometric -->
+          <g opacity="0.15" stroke="#94a3b8" stroke-width="1">
+            <line x1="0" y1="200" x2="800" y2="200"/>
+            <line x1="400" y1="0" x2="400" y2="400"/>
+            <line x1="100" y1="50" x2="700" y2="350"/>
+            <line x1="100" y1="350" x2="700" y2="50"/>
+          </g>
+
+          <!-- Base Workbench Isometric Block -->
+          <g id="workbench-base">
+            <!-- Top Plane -->
+            <polygon points="120,200 400,60 680,200 400,340" fill="url(#grid-grad)" stroke="#334155" stroke-width="3"/>
+            <!-- Front Left Face -->
+            <polygon points="120,200 400,340 400,375 120,235" fill="#0b1329" stroke="#1e293b"/>
+            <!-- Front Right Face -->
+            <polygon points="400,340 680,200 680,235 400,375" fill="#1e293b" stroke="#334155"/>
+          </g>
+
+          <!-- Conveyor Track Line -->
+          <path d="M 170 175 L 630 225" stroke="url(#conveyor-grad)" stroke-width="12" stroke-linecap="round" />
+          <path d="M 170 175 L 630 225" stroke="#38bdf8" stroke-width="2" stroke-dasharray="10 6" class="animate-pulse" />
+
+          <!-- Audit Stations Nodes (5 Points along isometric path) -->
+          <!-- Station 1 (200, 178) -->
+          <g class="isometric-node" onclick="selectStation('A')">
+            <ellipse cx="200" cy="178" rx="28" ry="16" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+            <circle cx="200" cy="178" r="8" fill="#38bdf8" />
+            <text x="200" y="210" fill="#94a3b8" font-size="11" font-weight="bold" text-anchor="middle">ST-1</text>
+            <text x="200" y="222" fill="#64748b" font-size="9" text-anchor="middle">Occurrence</text>
+          </g>
+
+          <!-- Station 2 (290, 188) -->
+          <g class="isometric-node" onclick="selectStation('B')">
+            <ellipse cx="290" cy="188" rx="28" ry="16" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+            <circle cx="290" cy="188" r="8" fill="#38bdf8" />
+            <text x="290" y="220" fill="#94a3b8" font-size="11" font-weight="bold" text-anchor="middle">ST-2</text>
+            <text x="290" y="232" fill="#64748b" font-size="9" text-anchor="middle">Completeness</text>
+          </g>
+
+          <!-- Station 3 (380, 198) -->
+          <g class="isometric-node" onclick="selectStation('C')">
+            <ellipse cx="380" cy="198" rx="28" ry="16" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+            <circle cx="380" cy="198" r="8" fill="#38bdf8" />
+            <text x="380" y="230" fill="#94a3b8" font-size="11" font-weight="bold" text-anchor="middle">ST-3</text>
+            <text x="380" y="242" fill="#64748b" font-size="9" text-anchor="middle">Accuracy</text>
+          </g>
+
+          <!-- Station 4 (470, 208) -->
+          <g class="isometric-node" onclick="selectStation('D')">
+            <ellipse cx="470" cy="208" rx="28" ry="16" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+            <circle cx="470" cy="208" r="8" fill="#38bdf8" />
+            <text x="470" y="240" fill="#94a3b8" font-size="11" font-weight="bold" text-anchor="middle">ST-4</text>
+            <text x="470" y="252" fill="#64748b" font-size="9" text-anchor="middle">Timing/Cutoff</text>
+          </g>
+
+          <!-- Station 5 (560, 218) -->
+          <g class="isometric-node" onclick="selectStation('E')">
+            <ellipse cx="560" cy="218" rx="28" ry="16" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+            <circle cx="560" cy="218" r="8" fill="#38bdf8" />
+            <text x="560" y="250" fill="#94a3b8" font-size="11" font-weight="bold" text-anchor="middle">ST-5</text>
+            <text x="560" y="262" fill="#64748b" font-size="9" text-anchor="middle">Authorization</text>
+          </g>
+
+          <!-- Holographic Inspection Laser Scanning Pillar (Dynamic Position) -->
+          <g id="laser-rig" transform="translate(200, 178)" style="transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);">
+            <!-- Scanner Beam Vertical Line -->
+            <line x1="0" y1="-90" x2="0" y2="0" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 2" />
+            
+            <!-- Laser Cone Shader -->
+            <polygon points="-25,-80 25,-80 40,0 -40,0" fill="url(#laser-grad)" class="opacity-70 animate-pulse" />
+
+            <!-- Floating Document Graphic -->
+            <g transform="translate(0, -45)">
+              <rect x="-18" y="-22" width="36" height="44" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="2" />
+              <line x1="-12" y1="-12" x2="12" y2="-12" stroke="#38bdf8" stroke-width="2"/>
+              <line x1="-12" y1="-4" x2="6" y2="-4" stroke="#94a3b8" stroke-width="1.5"/>
+              <line x1="-12" y1="4" x2="10" y2="4" stroke="#94a3b8" stroke-width="1.5"/>
+              <circle cx="8" cy="12" r="3" fill="#ef4444"/>
+            </g>
+
+            <!-- Top Emitter Module -->
+            <circle cx="0" cy="-90" r="14" fill="#1e293b" stroke="#ef4444" stroke-width="3" />
+            <circle cx="0" cy="-90" r="5" fill="#ef4444" class="animate-ping" />
+
+            <!-- Active Base Target Pulse -->
+            <ellipse cx="0" cy="0" rx="32" ry="18" fill="none" stroke="#ef4444" stroke-width="3" filter="url(#glow)"/>
+          </g>
+
+          <!-- Audit Workstation Labels & Floating Telemetry text -->
+          <text x="400" y="325" fill="#94a3b8" font-size="13" font-family="monospace" text-anchor="middle">
+            <tspan fill="#38bdf8">&gt; AUDIT SAMPLING SCANNER ACTIVE:</tspan> <tspan id="svg-active-title" fill="#f8fafc" font-weight="bold">STASIUN 1 - OCCURRENCE</tspan>
+          </text>
+        </svg>
+
+        <!-- Interactive Legend Footer -->
+        <div class="w-full border-t border-slate-800/80 pt-3 mt-2 flex flex-wrap items-center justify-between text-xs text-slate-400 gap-2">
+          <div class="flex items-center gap-4">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-brand-400"></span> Stasiun Audit (TOC/STOT)</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span> Sinyal Anomali Fraud/Misstatement</span>
+          </div>
+          <div class="text-right font-mono text-[11px] text-slate-400">
+            Arens & Elder Audit Framework (Chapter 14)
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Quick Action Controls & Guidance -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="glass-panel p-4 rounded-xl flex items-start gap-3">
+          <div class="p-2 bg-brand-500/10 text-brand-400 rounded-lg shrink-0">
+            <i data-lucide="book-open" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h4 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Metodologi Vouching vs Tracing</h4>
+            <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+              <strong>Vouching (Keterjadian):</strong> Jurnal &rarr; Dokumen Pengiriman &rarr; Order Pembelian (Memeriksa overstated/fiktif).<br>
+              <strong>Tracing (Kelengkapan):</strong> Dokumen Pengiriman &rarr; Faktur &rarr; Jurnal (Memeriksa unbilled/understated).
+            </p>
+          </div>
+        </div>
+
+        <div class="glass-panel p-4 rounded-xl flex items-start gap-3">
+          <div class="p-2 bg-emerald-500/10 text-emerald-400 rounded-lg shrink-0">
+            <i data-lucide="shield-alert" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h4 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Tujuan Pengujian Arens Bab 14</h4>
+            <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+              Memastikan pengujian pengendalian (TOC) dan pengujian substantif atas transaksi (STOT) mendukung tingkat risiko pengendalian yang direncanakan.
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right Column: Audit Telemetry & Interactive Audit Trail (5 Cols) -->
+    <div class="lg:col-span-5 flex flex-col gap-6">
+
+      <!-- Telemetry Card -->
+      <div class="glass-panel p-5 rounded-2xl flex flex-col flex-grow border border-slate-800">
+        
+        <!-- Header Info -->
+        <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+          <div class="flex items-center gap-2">
+            <i data-lucide="terminal" class="w-5 h-5 text-brand-400"></i>
+            <h3 class="font-bold text-sm text-slate-200">Telemetri Audit Trail & Temuan</h3>
+          </div>
+          <span id="badge-doc-id" class="text-xs font-mono bg-slate-800 text-slate-300 px-2.5 py-1 rounded-md border border-slate-700">INV-1088</span>
+        </div>
+
+        <!-- Telemetry Live Log Output -->
+        <div class="mt-4 p-3.5 bg-slate-950 rounded-xl border border-slate-800/80 font-mono text-xs text-slate-300 space-y-2 leading-relaxed" id="telemetry-box">
+          <!-- Dynamically Injected Log -->
+        </div>
+
+        <!-- Audit Anatomy Breakdown Tabs/Accordions -->
+        <div class="mt-5 space-y-3 flex-grow">
+          
+          <!-- Box 1: Audit Assertion & Risk -->
+          <div class="bg-slate-900/90 rounded-xl p-3.5 border border-slate-800">
+            <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+              <span class="flex items-center gap-1.5"><i data-lucide="target" class="w-3.5 h-3.5 text-brand-400"></i> Asersi & Risiko Audit</span>
+              <span id="txt-assertion-code" class="text-brand-400 font-mono text-xs">ASSER-01</span>
+            </div>
+            <div id="txt-assertion-detail" class="mt-2 text-xs text-slate-300 font-medium leading-relaxed">
+              <!-- Detail -->
+            </div>
+          </div>
+
+          <!-- Box 2: Test Procedures (TOC & STOT) -->
+          <div class="bg-slate-900/90 rounded-xl p-3.5 border border-slate-800">
+            <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5 mb-2">
+              <i data-lucide="clipboard-list" class="w-3.5 h-3.5 text-amber-400"></i> Prosedur Uji Control (TOC) & Substantif (STOT)
+            </div>
+            <div class="space-y-2 text-xs">
+              <div class="p-2 rounded bg-slate-950/60 border border-slate-800/60">
+                <span class="text-amber-400 font-bold font-mono">TOC:</span> <span id="txt-toc-detail" class="text-slate-300">Periksa keberadaan dokumen pengiriman pada faktur penjualan.</span>
+              </div>
+              <div class="p-2 rounded bg-slate-950/60 border border-slate-800/60">
+                <span class="text-brand-400 font-bold font-mono">STOT:</span> <span id="txt-stot-detail" class="text-slate-300">Vouching angka faktur penjualan ke buku penjualan dan dokumen pendukung.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Box 3: Proposed Adjusting Journal Entry (AJP) -->
+          <div class="bg-slate-900/90 rounded-xl p-3.5 border border-slate-800">
+            <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between mb-2">
+              <span class="flex items-center gap-1.5"><i data-lucide="file-diff" class="w-3.5 h-3.5 text-emerald-400"></i> Usulan Jurnal Penyesuaian (AJP Audit)</span>
+              <span class="text-emerald-400 font-mono text-[10px]">KERTAS KERJA AUDIT</span>
+            </div>
+            <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 font-mono text-xs text-emerald-300 whitespace-pre-line leading-relaxed" id="txt-ajp-code">
+              Dr. Penjualan Rp450.000.000
+                Cr. Piutang Usaha Rp450.000.000
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Action Footer -->
+        <div class="mt-5 pt-4 border-t border-slate-800 flex gap-2">
+          <button onclick="toggleDocInspectorModal()" class="flex-1 py-2.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl border border-slate-700 flex items-center justify-center gap-2 transition">
+            <i data-lucide="eye" class="w-4 h-4 text-brand-400"></i> Inspeksi Berkas Dokumen
+          </button>
+          <button onclick="triggerAuditPassSound()" class="py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-600/20 transition">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i> Verifikasi AJP
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- MODAL 1: Document Inspection Modal (Vouching / Tracing Tool) -->
+  <div id="modal-doc-inspector" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="glass-panel bg-slate-900 max-w-4xl w-full rounded-2xl border border-slate-700 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      
+      <!-- Modal Header -->
+      <div class="p-4 px-6 border-b border-slate-800 flex items-center justify-between bg-slate-900/90">
+        <div class="flex items-center gap-3">
+          <div class="p-2 bg-emerald-500/10 text-emerald-400 rounded-lg">
+            <i data-lucide="file-search" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-100 text-sm">Inspeksi Berkas Dokumen Physical & Digital</h3>
+            <p class="text-xs text-slate-400">Pembandingan Dokumen Faktur (Invoice) vs Surat Jalan (BOL) vs Ototisasi Kredit</p>
+          </div>
+        </div>
+        <button onclick="toggleDocInspectorModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body (Physical Document Matching View) -->
+      <div class="p-6 overflow-y-auto space-y-6 flex-grow">
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          
+          <!-- Document 1: Faktur Penjualan -->
+          <div class="bg-white text-slate-900 p-5 rounded-xl shadow-lg border border-slate-300 font-sans text-xs relative">
+            <div class="absolute top-3 right-3 text-[10px] font-bold uppercase tracking-wider text-red-600 bg-red-100 px-2 py-0.5 rounded border border-red-300">
+              Dokumen Klien (Faktur)
+            </div>
+            <div class="border-b border-slate-300 pb-3 mb-3">
+              <h4 class="font-bold text-sm text-slate-800">PT NANTINDO NUSA UTAMA (NNU)</h4>
+              <p class="text-[11px] text-slate-500">Jl. Daan Mogot No. 88, Jakarta Barat</p>
+              <p class="font-bold text-slate-700 mt-2">FAKTUR PENJUALAN (SALES INVOICE)</p>
+            </div>
+            
+            <div class="space-y-1.5 font-mono text-[11px]">
+              <div class="flex justify-between"><span class="text-slate-500">No. Faktur:</span> <span id="doc-inv-num" class="font-bold text-slate-900">INV-1088</span></div>
+              <div class="flex justify-between"><span class="text-slate-500">Tanggal:</span> <span id="doc-inv-date">27 Des 2023</span></div>
+              <div class="flex justify-between"><span class="text-slate-500">Pelanggan:</span> <span id="doc-inv-customer">PT Farmasi Sehat</span></div>
+              <div class="flex justify-between"><span class="text-slate-500">Limit Kredit:</span> <span>Rp500.000.000</span></div>
+            </div>
+
+            <table class="w-full mt-4 text-[11px] text-left border-collapse border border-slate-200">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700">
+                  <th class="p-1.5 border border-slate-200">Deskripsi Barang</th>
+                  <th class="p-1.5 border border-slate-200 text-center">Qty</th>
+                  <th class="p-1.5 border border-slate-200 text-right">Harga Unit</th>
+                  <th class="p-1.5 border border-slate-200 text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody id="doc-inv-table font-mono">
+                <tr>
+                  <td class="p-1.5 border border-slate-200" id="doc-item-desc">Obat Kategori A</td>
+                  <td class="p-1.5 border border-slate-200 text-center" id="doc-item-qty">250 Box</td>
+                  <td class="p-1.5 border border-slate-200 text-right" id="doc-item-price">Rp1.800.000</td>
+                  <td class="p-1.5 border border-slate-200 text-right font-bold" id="doc-item-total">Rp450.000.000</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="mt-4 pt-2 border-t border-slate-200 flex justify-between items-center text-[10px]">
+              <div>Otorisasi Kredit: <span id="doc-inv-auth" class="font-bold text-emerald-700">APPROVED (MK)</span></div>
+              <div class="text-slate-400">Paraf Akuntan: [NNU-ACC]</div>
+            </div>
+          </div>
+
+          <!-- Document 2: Surat Jalan / Shipping Document (BOL) -->
+          <div class="bg-amber-50/90 text-slate-900 p-5 rounded-xl shadow-lg border border-amber-200 font-sans text-xs relative">
+            <div class="absolute top-3 right-3 text-[10px] font-bold uppercase tracking-wider text-amber-700 bg-amber-200 px-2 py-0.5 rounded border border-amber-300">
+              Dokumen Pengiriman (BOL)
+            </div>
+            <div class="border-b border-amber-200 pb-3 mb-3">
+              <h4 class="font-bold text-sm text-amber-900">DEPARTEMEN LOGISTIK & GUDANG PT NNU</h4>
+              <p class="text-[11px] text-amber-700">Surat Pengiriman Barang (Bill of Lading)</p>
+            </div>
+
+            <div class="space-y-1.5 font-mono text-[11px]">
+              <div class="flex justify-between"><span class="text-amber-800">No. Surat Jalan:</span> <span id="doc-bol-num" class="font-bold text-amber-950">BOL-2045</span></div>
+              <div class="flex justify-between"><span class="text-amber-800">Tgl Fisik Keluar:</span> <span id="doc-bol-date" class="font-bold text-red-700">TIDAK ADA / NIHIL</span></div>
+              <div class="flex justify-between"><span class="text-amber-800">Ekspedisi / Kurir:</span> <span id="doc-bol-courier">Internal Truck #04</span></div>
+              <div class="flex justify-between"><span class="text-amber-800">Penerima Barang:</span> <span id="doc-bol-receiver">PT Farmasi Sehat</span></div>
+            </div>
+
+            <div class="mt-4 p-3 bg-amber-100/80 rounded border border-amber-300 text-[11px] leading-relaxed" id="doc-bol-notes">
+              <strong>Catatan Petugas Gudang:</strong><br>
+              <span id="doc-bol-status-text">WARNING: Tidak ditemukan cetakan Surat Jalan (BOL) fisik untuk transaksi nomor faktur ini! Dicurigai faktur dibuat tanpa pengiriman barang real.</span>
+            </div>
+
+            <div class="mt-6 pt-2 border-t border-amber-200 flex justify-between items-center text-[10px] text-amber-800">
+              <div>Cap Stempel Gudang: <span id="doc-bol-stamp" class="font-bold text-red-600">INVALID</span></div>
+              <div>Tanda Tangan Sopir: [ _______ ]</div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Audit Analysis Finding Banner -->
+        <div class="bg-slate-850 p-4 rounded-xl border border-slate-700">
+          <h4 class="text-xs font-bold text-brand-400 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400"></i> Kesimpulan Inspeksi Dokumen Audit
+          </h4>
+          <p class="text-xs text-slate-300 leading-relaxed" id="doc-inspection-finding font-mono">
+            Memuat hasil evaluasi dokumen...
+          </p>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="p-4 px-6 border-t border-slate-800 bg-slate-900 flex justify-end">
+        <button onclick="toggleDocInspectorModal()" class="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white font-semibold text-xs rounded-xl shadow-lg shadow-brand-600/20 transition">
+          Tutup Inspektor Dokumen
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MODAL 2: AJP & Financial Impact Summary Modal -->
+  <div id="modal-summary" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="glass-panel bg-slate-900 max-w-3xl w-full rounded-2xl border border-slate-700 shadow-2xl overflow-hidden flex flex-col">
+      
+      <!-- Modal Header -->
+      <div class="p-4 px-6 border-b border-slate-800 flex items-center justify-between bg-slate-900/90">
+        <div class="flex items-center gap-3">
+          <div class="p-2 bg-brand-500/10 text-brand-400 rounded-lg">
+            <i data-lucide="calculator" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-100 text-sm">Ringkasan AJP & Dampak Terhadap Laporan Keuangan</h3>
+            <p class="text-xs text-slate-400">Rekapitulasi Koreksi Audit (Arens Bab 14) — PT NNU TA 2023</p>
+          </div>
+        </div>
+        <button onclick="toggleSummaryModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Modal Content Body -->
+      <div class="p-6 space-y-6 overflow-y-auto max-h-[75vh]">
+        
+        <!-- Summary Stats Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800">
+            <div class="text-[11px] text-slate-400 font-medium">Koreksi Penjualan (Revenue)</div>
+            <div class="text-lg font-bold text-red-400 font-mono mt-1" id="stat-sales-adj">- Rp615.000.000</div>
+            <div class="text-[10px] text-slate-400 mt-1">Overstatement Dieliminasikan</div>
+          </div>
+
+          <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800">
+            <div class="text-[11px] text-slate-400 font-medium">Koreksi Piutang Usaha (AR)</div>
+            <div class="text-lg font-bold text-amber-400 font-mono mt-1" id="stat-ar-adj">- Rp615.000.000</div>
+            <div class="text-[10px] text-slate-400 mt-1">Net Penyesuaian Saldo Piutang</div>
+          </div>
+
+          <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800">
+            <div class="text-[11px] text-slate-400 font-medium">Cadangan Kerugian Piutang</div>
+            <div class="text-lg font-bold text-emerald-400 font-mono mt-1" id="stat-ckpn-adj">+ Rp85.000.000</div>
+            <div class="text-[10px] text-slate-400 mt-1">Tambahan Kerugian Keraguan</div>
+          </div>
+        </div>
+
+        <!-- Comprehensive Table of AJPs -->
+        <div>
+          <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-3">Daftar Usulan Jurnal Penyesuaian (AJP Master Audit Table)</h4>
+          <div class="overflow-x-auto rounded-xl border border-slate-800">
+            <table class="w-full text-xs text-left text-slate-300">
+              <thead class="bg-slate-950 text-slate-400 uppercase font-mono text-[10px]">
+                <tr>
+                  <th class="p-3">Stasiun / Ref</th>
+                  <th class="p-3">Asersi Utama</th>
+                  <th class="p-3">Akun Debet / Kredit</th>
+                  <th class="p-3 text-right">Jumlah (Rp)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800 bg-slate-900/60 font-mono">
+                <tr>
+                  <td class="p-3 font-semibold text-brand-400">ST-1 (INV-1088)</td>
+                  <td class="p-3 text-slate-300">Keterjadian</td>
+                  <td class="p-3">Dr. Penjualan<br>&nbsp;&nbsp;Cr. Piutang Usaha</td>
+                  <td class="p-3 text-right text-red-400 font-bold">450.000.000</td>
+                </tr>
+                <tr>
+                  <td class="p-3 font-semibold text-brand-400">ST-2 (BOL-2045)</td>
+                  <td class="p-3 text-slate-300">Kelengkapan</td>
+                  <td class="p-3">Dr. Piutang Usaha<br>&nbsp;&nbsp;Cr. Penjualan</td>
+                  <td class="p-3 text-right text-emerald-400 font-bold">185.000.000</td>
+                </tr>
+                <tr>
+                  <td class="p-3 font-semibold text-brand-400">ST-3 (INV-1092)</td>
+                  <td class="p-3 text-slate-300">Akurasi</td>
+                  <td class="p-3">Dr. Penjualan<br>&nbsp;&nbsp;Cr. Piutang Usaha</td>
+                  <td class="p-3 text-right text-red-400 font-bold">30.000.000</td>
+                </tr>
+                <tr>
+                  <td class="p-3 font-semibold text-brand-400">ST-4 (INV-1099)</td>
+                  <td class="p-3 text-slate-300">Pisah Batas</td>
+                  <td class="p-3">Dr. Penjualan<br>&nbsp;&nbsp;Cr. Piutang Usaha</td>
+                  <td class="p-3 text-right text-red-400 font-bold">320.000.000</td>
+                </tr>
+                <tr>
+                  <td class="p-3 font-semibold text-brand-400">ST-5 (INV-1100)</td>
+                  <td class="p-3 text-slate-300">Otorisasi / Nilai Realisasi</td>
+                  <td class="p-3">Dr. Beban Kerugian Piutang<br>&nbsp;&nbsp;Cr. Cadangan Kerugian Piutang</td>
+                  <td class="p-3 text-right text-amber-400 font-bold">85.000.000</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="p-4 px-6 border-t border-slate-800 bg-slate-900 flex justify-between items-center">
+        <div class="text-xs text-slate-400">
+          Standar Audit: <span class="text-slate-200 font-semibold">SA 315 & SA 500 / Arens Ch. 14</span>
+        </div>
+        <button onclick="toggleSummaryModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs rounded-xl border border-slate-700 transition">
+          Selesai &amp; Tutup
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/80 bg-slate-950 py-4 text-center text-xs text-slate-400">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div>
+        Anatomi Interaktif Audit Siklus Penjualan PT NNU &copy; 2026 — Modul Pengujian Audit Arens Bab 14
+      </div>
+      <div class="flex items-center gap-4 text-slate-400">
+        <span>TOC (Tests of Controls)</span>
+        <span>&bull;</span>
+        <span>STOT (Substantive Tests of Transactions)</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- App Core JavaScript Logic -->
+  <script>
+    // State management & Data Store
+    let audioEnabled = true;
+    let activeStationKey = 'A';
+    
+    // Web Audio Synthesizer sound generator
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playBeep(freq = 440, type = 'sine', duration = 0.15) {
+      if (!audioEnabled) return;
+      try {
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {
+        console.error("Audio error:", e);
+      }
+    }
+
+    function toggleSound() {
+      audioEnabled = !audioEnabled;
+      document.getElementById('txt-sound').innerText = audioEnabled ? 'Audio: ON' : 'Audio: OFF';
+      const icon = document.getElementById('icon-sound');
+      if (audioEnabled) {
+        icon.setAttribute('data-lucide', 'volume-2');
+        playBeep(600, 'sine', 0.1);
+      } else {
+        icon.setAttribute('data-lucide', 'volume-x');
+      }
+      lucide.createIcons();
+    }
+
+    function triggerAuditPassSound() {
+      playBeep(523.25, 'triangle', 0.1);
+      setTimeout(() => playBeep(659.25, 'triangle', 0.15), 100);
+      setTimeout(() => playBeep(783.99, 'triangle', 0.25), 200);
+    }
+
+    // Safe DOM helper function
+    function setSafeText(id, text) {
+      const el = document.getElementById(id);
+      if (el) el.innerText = text;
+    }
+
+    // Stations Data mapping according to Arens Chapter 14
+    const stationData = {
+      'A': {
+        code: 'A',
+        stationNum: 1,
+        title: "Stasiun 1: Keterjadian (Occurrence)",
+        shortTitle: "ST-1 Occurrence",
+        docId: "INV-1088",
+        invDate: "27 Des 2023",
+        amount: "Rp450.000.000",
+        assertion: "Occurrence (Keterjadian Transaksi)",
+        assertionCode: "ASSER-OCCURRENCE",
+        customer: "PT Farmasi Sehat",
+        itemDesc: "Vouching Faktur Penjualan Tanpa Surat Jalan (Fiktif)",
+        qty: "250 Box",
+        unitPrice: "Rp1.800.000",
+        authStatus: "REJECTED (TIDAK ADA BOL)",
+        bolNum: "NIHIL (TIDAK DITEMUKAN)",
+        bolDate: "TIDAK ADA",
+        courier: "N/A",
+        stampStatus: "TIDAK TERVALIDASI",
+        bolStatus: "WARNING: Tidak ditemukan Surat Jalan (BOL) pendukung pengiriman barang!",
+        desc: "Faktur penjualan dicatat dalam jurnal penjualan sebesar Rp450.000.000 tanpa adanya Surat Jalan (BOL) pendukung dari gudang. Ditemukan indikasi pencatatan penjualan fiktif sebelum tanggal neraca.",
+        toc: "Memeriksa keberadaan Surat Jalan (Bill of Lading) yang telah diotorisasi untuk setiap faktur penjualan.",
+        stot: "Melakukan vouching dari ayat jurnal penjualan ke dokumen pengiriman (BOL) dan order pembelian pelanggan (Customer PO).",
+        ajp: "Dr. Penjualan                              Rp450.000.000\n  Cr. Piutang Usaha                              Rp450.000.000\n(Mengkoreksi pengakuan penjualan fiktif tanpa pengiriman barang)",
+        findingText: "Terjadi pelanggaran asersi Keterjadian (Occurrence). Faktur dicatat tanpa adanya bukti pengiriman fisik barang, menyebabkan overstated Penjualan dan Piutang Usaha sebesar Rp450.000.000.",
+        cx: 200, cy: 178
+      },
+      'B': {
+        code: 'B',
+        stationNum: 2,
+        title: "Stasiun 2: Kelengkapan (Completeness)",
+        shortTitle: "ST-2 Completeness",
+        docId: "BOL-2045",
+        invDate: "Belum Diterbitkan",
+        amount: "Rp185.000.000",
+        assertion: "Completeness (Kelengkapan Transaksi)",
+        assertionCode: "ASSER-COMPLETENESS",
+        customer: "Apotek Prima Utama",
+        itemDesc: "Barang Terkirim Belum Ditagih (Unbilled Shipment)",
+        qty: "100 Unit",
+        unitPrice: "Rp1.850.000",
+        authStatus: "APPROVED (MK)",
+        bolNum: "BOL-2045",
+        bolDate: "28 Desember 2023",
+        courier: "Internal Truck #02",
+        stampStatus: "TERVERIFIKASI GUDANG",
+        bolStatus: "VALID: Barang telah diserahterimakan ke expedisi tetapi faktur belum diterbitkan.",
+        desc: "Barang telah dikirimkan pada tanggal 28/12/2023 (BOL-2045) namun hingga 31/12/2023 belum diterbitkan Faktur Penjualan (Unbilled Shipment) dan belum dicatat dalam Buku Penjualan.",
+        toc: "Memeriksa kelengkapan urutan nomor urut pracetak (prenumbered) pada Surat Jalan dan Faktur Penjualan.",
+        stot: "Melakukan tracing dari dokumen pengiriman barang (BOL) ke jurnal penjualan dan kartu piutang.",
+        ajp: "Dr. Piutang Usaha                          Rp185.000.000\n  Cr. Penjualan                                  Rp185.000.000\n(Mencatat pengiriman barang tahun 2023 yang belum ditagihkan)",
+        findingText: "Terjadi pelanggaran asersi Kelengkapan (Completeness). Terdapat transaksi pengiriman fisik barang yang belum dibukukan sebagai penjualan, menyebabkan understated Penjualan dan Piutang sebesar Rp185.000.000.",
+        cx: 290, cy: 188
+      },
+      'C': {
+        code: 'C',
+        stationNum: 3,
+        title: "Stasiun 3: Akurasi (Accuracy)",
+        shortTitle: "ST-3 Accuracy",
+        docId: "INV-1092",
+        invDate: "29 Des 2023",
+        amount: "Rp210.000.000",
+        assertion: "Accuracy (Akurasi Angka & Perhitungan)",
+        assertionCode: "ASSER-ACCURACY",
+        customer: "Klinik Medika Nusantara",
+        itemDesc: "Salah Ketik Harga Satuan (Price List Mismatch)",
+        qty: "100 Unit",
+        unitPrice: "Rp2.100.000 (Standar: Rp1.800.000)",
+        authStatus: "APPROVED (MK)",
+        bolNum: "BOL-2050",
+        bolDate: "29 Desember 2023",
+        courier: "Logistik JNE Cargo",
+        stampStatus: "TERVERIFIKASI GUDANG",
+        bolStatus: "VALID: Barang dikirim 100 unit.",
+        desc: "Harga barang pada faktur ditagih Rp2.100.000/unit, padahal daftar harga resmi (approved price list) menetapkan Rp1.800.000/unit. Terjadi overstatement harga sebesar Rp30.000.000.",
+        toc: "Memeriksa keberadaan daftar harga resmi yang disetujui dan verifikasi independen atas perkalian faktur.",
+        stot: "Hitung ulang (recalculation) keakuratan matematis faktur dan bandingkan harga satuan dengan price list resmi.",
+        ajp: "Dr. Penjualan                              Rp 30.000.000\n  Cr. Piutang Usaha                              Rp 30.000.000\n(Koreksi kesalahan harga penagihan di atas daftar harga resmi)",
+        findingText: "Terjadi kesalahan asersi Akurasi (Accuracy). Tagihan faktur melebihi daftar harga resmi perusahaan, mengakibatkan nilai penjualan dan piutang terlalu tinggi sebesar Rp30.000.000.",
+        cx: 380, cy: 198
+      },
+      'D': {
+        code: 'D',
+        stationNum: 4,
+        title: "Stasiun 4: Pisah Batas (Timing / Cutoff)",
+        shortTitle: "ST-4 Cutoff",
+        docId: "INV-1099",
+        invDate: "31 Des 2023",
+        amount: "Rp320.000.000",
+        assertion: "Timing / Cutoff (Pisah Batas Waktu)",
+        assertionCode: "ASSER-CUTOFF",
+        customer: "PT Kimia Farma Partner",
+        itemDesc: "Pencatatan Pre-Matur Sebelum Pengiriman Barang",
+        qty: "160 Karton",
+        unitPrice: "Rp2.000.000",
+        authStatus: "APPROVED (MK)",
+        bolNum: "BOL-2062",
+        bolDate: "03 Januari 2024",
+        courier: "Internal Truck #05",
+        stampStatus: "TERKIRIM 03/01/2024",
+        bolStatus: "TETAP KELUAR DI JANUARI 2024: Fisik barang baru keluar gudang tahun depan.",
+        desc: "Penjualan dicatat pada 31/12/2023, namun barang baru benar-benar diserahterimakan dan keluar dari gudang pada tanggal 03/01/2024 (FOB Destination / Shipping Point tidak terpenuhi di 2023).",
+        toc: "Memeriksa tanggal pada dokumen pengiriman dan membandingkannya dengan tanggal catatan jurnal penjualan.",
+        stot: "Melakukan cutoff test atas transaksi penjualan beberapa hari sebelum dan sesudah tanggal tutup buku 31 Desember.",
+        ajp: "Dr. Penjualan                              Rp320.000.000\n  Cr. Piutang Usaha                              Rp320.000.000\n(Menggeser pengakuan penjualan periode 2023 ke periode 2024)",
+        findingText: "Terjadi kesalahan Pisah Batas (Cutoff). Transaksi penjualan tahun 2024 diakui prematur di tahun 2023, melanggar prinsip penandingan dan pengakuan pendapatan tepat waktu.",
+        cx: 470, cy: 208
+      },
+      'E': {
+        code: 'E',
+        stationNum: 5,
+        title: "Stasiun 5: Otorisasi Kredit & Realizable Value",
+        shortTitle: "ST-5 Authorization",
+        docId: "INV-1100",
+        invDate: "30 Des 2023",
+        amount: "Rp500.000.000",
+        assertion: "Authorization & Valuation (Otorisasi & Nilai Realisasi)",
+        assertionCode: "ASSER-VALUATION",
+        customer: "CV Sentosa Sehat (Macet)",
+        itemDesc: "Penjualan Melampaui Limit Kredit Tanpa Persetujuan",
+        qty: "200 Unit",
+        unitPrice: "Rp2.500.000",
+        authStatus: "OVER-LIMIT (UNAUTHORIZED)",
+        bolNum: "BOL-2058",
+        bolDate: "30 Desember 2023",
+        courier: "Internal Truck #01",
+        stampStatus: "TERVERIFIKASI GUDANG",
+        bolStatus: "VALID BERKAS: Tetapi limit kredit terlampaui dan menunggak >180 hari.",
+        desc: "Manajer Penjualan meloloskan penjualan kredit Rp500.000.000 tanpa otorisasi Manajer Kredit, padahal pelanggan sudah melampaui limit kredit dan menunggak. Menimbun risiko piutang tak tertagih.",
+        toc: "Memeriksa persetujuan limit kredit oleh Pejabat Wewenang (Credit Manager) sebelum order diproses.",
+        stot: "Menganalisis umur piutang (Aging Schedule) dan menguji kecukupan Cadangan Kerugian Piutang (CKPN).",
+        ajp: "Dr. Beban Kerugian Piutang                  Rp 85.000.000\n  Cr. Cadangan Kerugian Piutang                  Rp 85.000.000\n(Membentuk tambahan cadangan kerugian piutang atas penjualan berisiko tinggi)",
+        findingText: "Kelemahan Otorisasi Kredit (Authorization). Penjualan disetujui tanpa otorisasi kredit yang memadai, meningkatkan risiko kerugian piutang sehingga memerlukan penambahan CKPN sebesar Rp85.000.000.",
+        cx: 560, cy: 218
+      }
+    };
+
+    // Render Station Selection Buttons dynamically
+    function renderStationButtons() {
+      const container = document.getElementById('station-buttons-container');
+      if (!container) return;
+      container.innerHTML = '';
+      
+      Object.keys(stationData).forEach(key => {
+        const st = stationData[key];
+        const btn = document.createElement('button');
+        btn.onclick = () => selectStation(key);
+        btn.id = `btn-st-${key}`;
+        btn.className = `p-2.5 rounded-xl font-semibold text-xs transition flex flex-col items-center justify-center gap-1 border ${
+          key === activeStationKey 
+            ? 'bg-brand-500 text-slate-950 font-bold border-brand-400 shadow-lg shadow-brand-500/25' 
+            : 'bg-slate-900 hover:bg-slate-800 text-slate-300 border-slate-800'
+        }`;
+        btn.innerHTML = `
+          <span class="text-[10px] opacity-75 font-mono">STATION 0${st.stationNum}</span>
+          <span class="truncate w-full text-center">${st.shortTitle.split(' ')[1]}</span>
+        `;
+        container.appendChild(btn);
+      });
+    }
+
+    // Handle Station Change
+    function selectStation(code) {
+      activeStationKey = code;
+      const data = stationData[code];
+      playBeep(480, 'sine', 0.08);
+
+      // Update Buttons UI
+      renderStationButtons();
+
+      // Update Badge & Header
+      setSafeText('current-station-badge', `Station ${data.stationNum} Active`);
+      setSafeText('assertion-tag', data.assertion.toUpperCase());
+      setSafeText('badge-doc-id', data.docId);
+      setSafeText('svg-active-title', `${data.title.toUpperCase()}`);
+
+      // Move SVG Laser Scanning Pillar dynamically
+      const laserG = document.getElementById('laser-rig');
+      if (laserG) {
+        laserG.setAttribute('transform', `translate(${data.cx}, ${data.cy})`);
+      }
+
+      // Update Telemetry Live Box
+      const telemetryBox = document.getElementById('telemetry-box');
+      if (telemetryBox) {
+        telemetryBox.innerHTML = `
+          <div class="text-brand-400 font-bold flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-brand-400 animate-ping"></span>
+            [AUDIT TRAIL LOG RUNNING]
+          </div>
+          <div>&bull; Stasiun Uji : <span class="text-white font-bold">${data.title}</span></div>
+          <div>&bull; Dokumen Ref : <span class="text-amber-400 font-bold">${data.docId}</span> (${data.amount})</div>
+          <div>&bull; Asersi Utama : <span class="text-red-400 font-bold">${data.assertion}</span></div>
+          <div class="pt-1 text-slate-400 border-t border-slate-800/80 mt-1">&gt; Temuan Anomali: ${data.desc}</div>
+        `;
+      }
+
+      // Update Breakdown Accordion Boxes
+      setSafeText('txt-assertion-code', data.assertionCode);
+      setSafeText('txt-assertion-detail', data.desc);
+      setSafeText('txt-toc-detail', data.toc);
+      setSafeText('txt-stot-detail', data.stot);
+      setSafeText('txt-ajp-code', data.ajp);
+
+      // Update Document Inspector Modal Data Safely
+      setSafeText('doc-inv-num', data.docId);
+      setSafeText('doc-inv-date', data.invDate);
+      setSafeText('doc-inv-customer', data.customer);
+      setSafeText('doc-inv-auth', data.authStatus);
+      setSafeText('doc-item-desc', data.itemDesc);
+      setSafeText('doc-item-qty', data.qty);
+      setSafeText('doc-item-price', data.unitPrice);
+      setSafeText('doc-item-total', data.amount);
+
+      setSafeText('doc-bol-num', data.bolNum);
+      setSafeText('doc-bol-date', data.bolDate);
+      setSafeText('doc-bol-courier', data.courier);
+      setSafeText('doc-bol-receiver', data.customer);
+      setSafeText('doc-bol-stamp', data.stampStatus);
+      setSafeText('doc-bol-status-text', data.bolStatus);
+      setSafeText('doc-inspection-finding', data.findingText);
+    }
+
+    // Modal Control Functions
+    function toggleDocInspectorModal() {
+      playBeep(350, 'sine', 0.05);
+      const modal = document.getElementById('modal-doc-inspector');
+      if (modal) modal.classList.toggle('hidden');
+    }
+
+    function toggleSummaryModal() {
+      playBeep(400, 'sine', 0.05);
+      const modal = document.getElementById('modal-summary');
+      if (modal) modal.classList.toggle('hidden');
+    }
+
+    // Initialize App On Window Load
+    window.onload = function() {
+      lucide.createIcons();
+      renderStationButtons();
+      selectStation('A');
+      console.log("Rig Pengujian Audit PT NNU (Arens Bab 14) Ready.");
+    };
+  </script>
+</body>
+</html>
