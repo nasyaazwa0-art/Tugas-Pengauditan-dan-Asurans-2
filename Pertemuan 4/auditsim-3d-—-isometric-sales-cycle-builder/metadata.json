@@ -1,0 +1,6 @@
+{
+  "name": "AuditSim 3D — Isometric Sales Cycle Builder",
+  "description": "Interactive 3D isometric builder and live audit workflow simulator for the Sales and Collection Cycle (Chapter 14, Hillsburg Hardware Co.).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
