@@ -1,0 +1,167 @@
+================================================================================
+          KAP NASYA & REKAN - LAPORAN AUDIT & KERTAS KERJA PEMERIKSAAN
+             EVALUASI PROSEDUR SUBSTANTIF DAN PENGUJIAN PENGENDALIAN
+                SIKLUS PENJUALAN & PENAGIHAN PT NUSANTARA NIAGA UTAMA
+================================================================================
+
+INFORMASI AUDIT:
+--------------------------------------------------------------------------------
+Entitas Klien     : PT Nusantara Niaga Utama (PT NNU)
+Periode Audit     : Tahun Buku 1 Januari – 31 Desember 2023
+Area Audit        : Siklus Penjualan dan Penagihan (Sales & Collection Cycle)
+Kerangka Kerja    : Auditing Standard (Arens, Elder, Beasley 18th Ed, Bab 14-17)
+Tim Auditor       : Auditing 2 Practice Team - KAP Nasya & Rekan
+Tanggal Laporan   : 23 Oktober 2026
+--------------------------------------------------------------------------------
+
+
+1. PENDAHULUAN & KERANGKA KERJA AUDIT
+--------------------------------------------------------------------------------
+Dalam rangka pelaksanaan audit atas Laporan Keuangan PT Nusantara Niaga Utama
+(PT NNU) untuk tahun buku yang berakhir pada 31 Desember 2023, KAP Nasya & Rekan
+melakukan pengujian komprehensif terhadap Siklus Penjualan dan Penagihan. 
+Pengujian ini mencakup 5 kelas transaksi utama:
+  1. Penjualan (Kredit dan Tunai)
+  2. Penerimaan Kas (Pelunasan & Diskon Penjualan)
+  3. Retur dan Pengurangan Penjualan (Sales Returns & Allowances)
+  4. Penghapusan Piutang Tak Tertagih (Write-off of Uncollectible Accounts)
+  5. Estimasi Beban Kerugian Piutang (Bad Debt Expense Estimation)
+
+
+2. MATRIKS TEMUAN ANOMALI AUDIT & ASERSI YANG TERLANGGAR
+--------------------------------------------------------------------------------
+Berdasarkan sampel pengujian transaksi bulan Desember 2023, auditor menemukan 
+5 (lima) anomali signifikan yang melanggar asersi manajemen:
+
+[ANOMALI A]
+  - No. Dokumen : INV-1088 (18 Desember 2023)
+  - Pelanggan   : PT Farmasi Usaha
+  - Nilai       : Rp 450.000.000
+  - Asersi      : Keterjadian (Occurrence) - Penjualan Fiktif
+  - Deskripsi   : Faktur diterbitkan tanpa didukung Surat Jalan / Bill of Lading
+                  (BOL). Barang tidak pernah dikirimkan dari gudang.
+  - Pengujian   : Uji Pengendalian (TOC): Uji mandatory input BOL di ERP.
+                  Pengujian Substantif (STOT): Vouching Jurnal ke BOL & PO.
+  - Usulan AJP  : (Dr) Penjualan Kredit & Tunai ...... Rp 450.000.000
+                      (Cr) Piutang Usaha ................ Rp 450.000.000
+
+[ANOMALI B]
+  - No. Dokumen : BOL-2045 (28 Desember 2023)
+  - Pelanggan   : Apotek Prima
+  - Nilai       : Rp 185.000.000
+  - Asersi      : Kelengkapan (Completeness) - Unbilled Shipment
+  - Deskripsi   : Pengiriman barang (Syringe Pump & Infuse Pump) telah selesai 
+                  diterima pelanggan, namun faktur belum diterbitkan & belum dicatat.
+  - Pengujian   : TOC: Uji nomor urut prenumbered BOL.
+                  STOT: Tracing Surat Jalan gudang ke Jurnal Penjualan.
+  - Usulan AJP  : (Dr) Piutang Usaha .................. Rp 185.000.000
+                      (Cr) Penjualan Kredit & Tunai ..... Rp 185.000.000
+
+[ANOMALI C]
+  - No. Dokumen : INV-1092 (22 Desember 2023)
+  - Pelanggan   : Klinik Sehat Bugar
+  - Nilai       : Rp 30.000.000 (Selisih Lebih Tagih)
+  - Asersi      : Akurasi (Accuracy) - Error Harga & Perkalian
+  - Deskripsi   : Harga unit ditagih Rp 2.100.000 (standar master price list Rp 1.800.000)
+                  serta kesalahan perkalian matematis total faktur.
+  - Pengujian   : TOC: Uji automated price list master pada sistem ERP.
+                  STOT: Recalculation & perbandingan ke Price List resmi.
+  - Usulan AJP  : (Dr) Penjualan Kredit & Tunai ...... Rp 30.000.000
+                      (Cr) Piutang Usaha ................ Rp 30.000.000
+
+[ANOMALI D]
+  - No. Dokumen : INV-1099 (31 Desember 2023)
+  - Pelanggan   : PT Sejahtera Medika
+  - Nilai       : Rp 320.000.000
+  - Asersi      : Pisah Batas (Timing / Cutoff) - Early Cutoff
+  - Deskripsi   : Penjualan dicatat per 31/12/2023, namun barang baru keluar 
+                  gudang pada 03/01/2024 (BOL-2052).
+  - Pengujian   : TOC: Uji matching tanggal BOL vs Faktur Penjualan.
+                  STOT: Sales Cutoff Test 5 hari sebelum & sesudah 31/12/2023.
+  - Usulan AJP  : (Dr) Penjualan Kredit & Tunai ...... Rp 320.000.000
+                      (Cr) Piutang Usaha ................ Rp 320.000.000
+
+[ANOMALI E]
+  - No. Dokumen : INV-1100 (31 Desember 2023)
+  - Pelanggan   : PT Medika Sejahtera
+  - Nilai       : Rp 500.000.000 (Penjualan Overlimit) / Koreksi CKPN Rp 85.000.000
+  - Asersi      : Otorisasi Kredit & Nilai Realisasi (Authorization & Valuation)
+  - Deskripsi   : Transaksi disetujui melalui override staf tanpa persetujuan 
+                  Manajer Kredit. Saldo akhir membengkak menjadi Rp 850.000.000 
+                  (Limit: Rp 500.000.000), meningkatkan risiko piutang tak tertagih.
+  - Pengujian   : TOC: Uji IT General Controls untuk system credit limit block.
+                  STOT: Evaluasi kecekupan Cadangan Kerugian Piutang (CKPN).
+  - Usulan AJP  : (Dr) Beban Kerugian Piutang ....... Rp 85.000.000
+                      (Cr) Cadangan Kerugian Piutang .... Rp 85.000.000
+
+
+3. REKAPITULASI JURNAL PENYESUAIAN AUDIT (AJP)
+--------------------------------------------------------------------------------
+No.  Nama Akun / Keterangan                       Debet (Rp)       Kredit (Rp)
+--------------------------------------------------------------------------------
+1.   Penjualan Kredit & Tunai...............  Rp 450.000.000
+     Piutang Usaha..........................                   Rp 450.000.000
+     (Eliminasi penjualan fiktif INV-1088)
+
+2.   Piutang Usaha..........................  Rp 185.000.000
+     Penjualan Kredit & Tunai...............                   Rp 185.000.000
+     (Pencatatan unbilled shipment BOL-2045)
+
+3.   Penjualan Kredit & Tunai...............  Rp  30.000.000
+     Piutang Usaha..........................                   Rp  30.000.000
+     (Koreksi overstatement harga INV-1092)
+
+4.   Penjualan Kredit & Tunai...............  Rp 320.000.000
+     Piutang Usaha..........................                   Rp 320.000.000
+     (Koreksi pisah batas penjualan INV-1099)
+
+5.   Beban Kerugian Piutang (Bad Debt)......  Rp  85.000.000
+     Cadangan Kerugian Piutang (CKPN).......                   Rp  85.000.000
+     (Penyesuaian cadangan atas piutang overlimit)
+--------------------------------------------------------------------------------
+
+
+4. IMPACT LABA RUGI & POSISI KEUANGAN (AUDITED VS UNAUDITED 2023)
+--------------------------------------------------------------------------------
+Kode  Nama Akun                Sebelum Audit (Rp)    Koreksi (Rp)      Setelah Audit (Rp)
+--------------------------------------------------------------------------------
+1101  Kas dan Bank             1.250.000.000                   0       1.250.000.000
+1102  Piutang Usaha            3.850.000.000        -285.000.000       3.565.000.000
+1103  Cadangan Kerugian (CKPN)  -192.500.000         -85.000.000        -277.500.000
+1104  Persediaan Barang Dagang 4.200.000.000        +148.000.000       4.348.000.000
+1201  Aset Tetap (Bersih)      8.500.000.000                   0       8.500.000.000
+--------------------------------------------------------------------------------
+      TOTAL ASET              17.607.500.000        -222.000.000      17.385.500.000
+================================================================================
+4101  Penjualan Kredit & Tunai24.500.000.000        -285.000.000      24.215.000.000
+4102  Retur & Pengurangan Pen.  -350.000.000                   0        -350.000.000
+5101  Beban Pokok Penjualan  -17.150.000.000        -148.000.000     -17.298.000.000
+6101  Beban Kerugian Piutang    -192.500.000         -85.000.000        -277.500.000
+--------------------------------------------------------------------------------
+      LABA BERSIH OPERASIONAL  6.807.500.000        -518.000.000       6.289.500.000
+================================================================================
+
+
+5. KESIMPULAN & REKOMENDASI AUDIT
+--------------------------------------------------------------------------------
+1. Pengendalian Internal:
+   Terdapat kelemahan signifikan pada IT General Controls ERP PT NNU, khususnya 
+   pada validasi mandatory Bill of Lading (BOL) sebelum faktur terbit dan 
+   mekanisme pembentukan block limit kredit otomatis.
+
+2. Penyesuaian Strategi Audit Saldo Akhir (Bab 16 Arens):
+   - Peningkatan Control Risk (CR) untuk asersi Occurrence, Accuracy, dan Cutoff 
+     dari 'Low' menjadi 'High'.
+   - Perluasan konfirmasi piutang usaha per 31 Desember 2023.
+   - Pelaksanaan Sales Cutoff Test 5 hari sebelum dan sesudah 31 Desember 2023.
+
+3. Opini Dampak Laporan Keuangan:
+   Koreksi audit menurunkan Piutang Usaha bersih sebesar Rp 370.000.000 (Piutang 
+   -Rp 285M dan CKPN -Rp 85M) serta menurunkan Laba Bersih Operasional sebesar 
+   Rp 518.000.000 (dari Rp 6.807.500.000 menjadi Rp 6.289.500.000).
+
+--------------------------------------------------------------------------------
+Disusun Oleh : Tim Senior Auditor KAP Nasya & Rekan
+Ditinjau Oleh: Manajer Audit & Partner In-Charge
+Tanggal      : 23 Oktober 2026
+================================================================================

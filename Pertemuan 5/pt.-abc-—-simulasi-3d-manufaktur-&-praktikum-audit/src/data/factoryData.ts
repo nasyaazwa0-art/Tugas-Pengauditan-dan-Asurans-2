@@ -1,0 +1,492 @@
+import { AuditCase, ProductionStep, SkuItem, ZoneId, ZoneMetadata } from '../types/factory';
+
+export const ZONES: Record<ZoneId, ZoneMetadata> = {
+  'raw-warehouse': {
+    id: 'raw-warehouse',
+    shortLabel: 'Gudang BB',
+    title: 'Gudang Bahan Baku',
+    englishTitle: 'Raw Materials Warehouse',
+    roleType: 'Gudang (Penyimpanan)',
+    authorizedRole: 'warehouse',
+    authorizedRoleLabel: 'Petugas Gudang (Kartu Akses Biru)',
+    accessControl: 'Pintu kawat pengaman & kartu akses terbatas hanya untuk Petugas Gudang.',
+    description:
+      'Zona penyimpanan kayu solid (jati, mahoni, pinus), gulungan kain pelapis (fabrics), busa (foam), pegas, lem kayu, paku tembak, dan benang jahit dengan rak berlabel SKU serta Kartu Gantung (Bin Card).',
+    assets: [
+      'Rak Baja Heavy-Duty SKU KAYU-JATI-01 & KAYU-MAHONI-02',
+      'Rak Gulungan Kain Pelapis (Spindle Rack) SKU FAB-LINEN-04',
+      'Area Blok Busa Densitas Tinggi & Drum Lem Kayu',
+      'Meja Administrasi & Kartu Gantung (Bin Card) Perpetual',
+    ],
+    requiredDocs: ['Material Requisition Form (MRF)', 'Kartu Gantung (Bin Card)', 'Bukti Penerimaan Barang'],
+    cameraPos: [-12, 11.5, 9.5],
+    cameraTarget: [-12, 0.8, -5.5],
+  },
+  'dept-cutting': {
+    id: 'dept-cutting',
+    shortLabel: 'Dept. 1 Kayu',
+    title: 'Dept. 1: Pemotongan & Pembentukan Kayu',
+    englishTitle: 'Cutting & Milling Department',
+    roleType: 'Departemen Produksi',
+    authorizedRole: 'production',
+    authorizedRoleLabel: 'Operator Produksi Kayu (Rompi Oranye)',
+    accessControl: 'Terpisah secara fisik dari gudang; hanya menerima bahan sesuai MRF yang disetujui.',
+    description:
+      'Memotong kayu solid sesuai pola desain rangka sofa, menyerut ketebalan presisi, serta mengeringkan kadar air kayu menggunakan ruang Kiln Dry sebelum diteruskan ke Gudang WIP.',
+    assets: [
+      'Mesin Gergaji Meja Industri (Industrial Table Saw)',
+      'Mesin Serut Ketebalan (Thickness Planer & Milling)',
+      'Ruang Pengeringan Kayu (Kiln Dry Chamber)',
+    ],
+    requiredDocs: ['Material Requisition Form (MRF)', 'Work Order / Job Cost Sheet', 'WIP Transfer Ticket #1'],
+    cameraPos: [0, 11.5, 9.5],
+    cameraTarget: [0, 0.8, -5.5],
+  },
+  'wip-warehouse': {
+    id: 'wip-warehouse',
+    shortLabel: 'Gudang WIP',
+    title: 'Gudang Bahan Dalam Proses (WIP)',
+    englishTitle: 'Work-in-Process Warehouse',
+    roleType: 'Gudang (Penyimpanan)',
+    authorizedRole: 'warehouse',
+    authorizedRoleLabel: 'Petugas Gudang WIP (Kartu Akses Biru)',
+    accessControl: 'Area penyangga (buffer zone) bersekat fisik untuk mencegah penumpukan & penyusutan komponen.',
+    description:
+      'Menyimpan sementara komponen kayu terpotong dari Dept. 1 dan rangka kayu terakit dari Dept. 2 selama perpindahan antar-departemen, dilengkapi kartu kendali WIP.',
+    assets: [
+      'Rak Penyangga Komponen Rangka Terpotong (SKU WIP-KOMP-01)',
+      'Palet Rangka Kayu Terakit + Pegas (SKU WIP-RANGKA-02)',
+      'Gerbang Kontrol Serah Terima & Bin Card WIP',
+    ],
+    requiredDocs: ['WIP Transfer Ticket (Serah Terima)', 'Kartu Gantung (Bin Card) WIP', 'Job Cost Sheet'],
+    cameraPos: [12, 11.5, 9.5],
+    cameraTarget: [12, 0.8, -5.5],
+  },
+  'dept-assembly': {
+    id: 'dept-assembly',
+    shortLabel: 'Dept. 2 Rangka',
+    title: 'Dept. 2: Perakitan Rangka',
+    englishTitle: 'Frame Assembly Department',
+    roleType: 'Departemen Produksi',
+    authorizedRole: 'production',
+    authorizedRoleLabel: 'Operator Perakitan Rangka (Rompi Oranye)',
+    accessControl: 'Area perakitan struktural; penarikan komponen wajib dicatat pada Kartu Biaya Pesanan.',
+    description:
+      'Merakit komponen kayu menjadi kerangka sofa yang kokoh menggunakan pasak kayu, lem industri, paku tembak pneumatik, serta memasang pegas/per dudukan baja.',
+    assets: [
+      'Meja Kerja Perakitan Rangka (Assembly Workbench)',
+      'Kompresor & Alat Paku Tembak Pneumatik (Nail Gun)',
+      'Stasiun Pasak, Lem Kayu & Pemasangan Per Dudukan',
+    ],
+    requiredDocs: ['WIP Transfer Ticket #1', 'Job Cost Sheet (Upah & BOP Dept 2)', 'WIP Transfer Ticket #2'],
+    cameraPos: [12, 11.5, 19.5],
+    cameraTarget: [12, 0.8, 5.5],
+  },
+  'dept-upholstery': {
+    id: 'dept-upholstery',
+    shortLabel: 'Dept. 3 Kain & QC',
+    title: 'Dept. 3: Pelapisan Kain & Finishing',
+    englishTitle: 'Upholstery & Finishing Department',
+    roleType: 'Departemen Produksi',
+    authorizedRole: 'production',
+    authorizedRoleLabel: 'Operator Pelapisan & Inspektur QC',
+    accessControl: 'Dilengkapi stasiun Quality Control independen sebelum sofa diizinkan masuk Gudang Barang Jadi.',
+    description:
+      'Memasang busa pada rangka sofa, membungkus dengan kain pelapis, menjahit detail, memasang kaki kayu jati, membersihkan produk, serta melakukan inspeksi kualitas (QC Pass).',
+    assets: [
+      'Mesin Jahit Industri Heavy-Duty & Meja Potong Kain',
+      'Meja Pelapisan Busa & Pemasangan Kaki Sofa',
+      'Stasiun Uji Kualitas (Quality Control Inspection Desk)',
+    ],
+    requiredDocs: ['WIP Transfer Ticket #2', 'Quality Control Inspection Report (QC Pass)', 'Finished Goods Receipt'],
+    cameraPos: [0, 11.5, 19.5],
+    cameraTarget: [0, 0.8, 5.5],
+  },
+  'finished-warehouse': {
+    id: 'finished-warehouse',
+    shortLabel: 'Gudang BJ',
+    title: 'Gudang Barang Jadi & Pengiriman',
+    englishTitle: 'Finished Goods Warehouse & Dock',
+    roleType: 'Gudang (Penyimpanan)',
+    authorizedRole: 'warehouse',
+    authorizedRoleLabel: 'Petugas Gudang Barang Jadi & Ekspedisi',
+    accessControl: 'Hanya menerima sofa berstempel QC Pass; pengeluaran wajib berdasar Surat Jalan (DO) resmi.',
+    description:
+      'Menyimpan sofa jadi yang telah lulus uji kualitas pada rak berlabel SKU serta mengatur pengiriman pelanggan melalui Loading Bay dengan dokumen Surat Jalan (Delivery Order).',
+    assets: [
+      'Rak Display Sofa Jadi Berlabel SKU SOFA-3S-JATI',
+      'Area Loading Bay, Hand Pallet & Dermaga Truk Ekspedisi',
+      'Meja Penerbitan Surat Jalan (Delivery Order / DO)',
+    ],
+    requiredDocs: ['Finished Goods Receipt', 'Kartu Gantung (Bin Card) Barang Jadi', 'Surat Jalan (Delivery Order)'],
+    cameraPos: [-12, 11.5, 19.5],
+    cameraTarget: [-12, 0.8, 5.5],
+  },
+};
+
+export const PRODUCTION_STEPS: ProductionStep[] = [
+  {
+    id: 0,
+    code: 'STG-01',
+    title: 'Permintaan Bahan Baku (MRF)',
+    zoneId: 'raw-warehouse',
+    documentName: 'Material Requisition Form',
+    documentCode: 'MRF-2026-041',
+    authorizedBy: 'Kepala Gudang Bahan Baku',
+    description:
+      'Penjaga Gudang mengeluarkan papan kayu Jati & Mahoni setelah memverifikasi MRF resmi dan memperbarui Kartu Gantung (Bin Card).',
+    journalDebit: 'Barang Dalam Proses - Dept. 1 (Pemotongan)',
+    journalCredit: 'Persediaan Bahan Baku Kayu',
+    amount: 14500000,
+  },
+  {
+    id: 1,
+    code: 'STG-02',
+    title: 'Dept. 1: Pemotongan, Serut & Kiln Dry',
+    zoneId: 'dept-cutting',
+    documentName: 'Work Order & Log Kiln Dry',
+    documentCode: 'WO-JO-2026-01',
+    authorizedBy: 'Supervisor Dept. 1',
+    description:
+      'Kayu dipotong sesuai pola rangka sofa dengan mesin gergaji, diserut halus, dan dikeringkan pada ruang Kiln Dry hingga kadar air standar.',
+    journalDebit: 'Barang Dalam Proses - Dept. 1 (Upah & BOP)',
+    journalCredit: 'Beban Gaji & BOP Dibebankan Dept. 1',
+    amount: 4200000,
+  },
+  {
+    id: 2,
+    code: 'STG-03',
+    title: 'Transfer ke Gudang WIP (Buffer)',
+    zoneId: 'wip-warehouse',
+    documentName: 'WIP Transfer Ticket #1',
+    documentCode: 'WIP-TT-108',
+    authorizedBy: 'Penjaga Gudang WIP',
+    description:
+      'Komponen kayu terpotong diserahkan ke Gudang WIP untuk pencatatan perpetual buffer zone sebelum ditarik oleh Dept. 2.',
+    journalDebit: 'Persediaan WIP - Komponen Terpotong',
+    journalCredit: 'Barang Dalam Proses - Dept. 1',
+    amount: 18700000,
+  },
+  {
+    id: 3,
+    code: 'STG-04',
+    title: 'Dept. 2: Perakitan Rangka & Pegas',
+    zoneId: 'dept-assembly',
+    documentName: 'Job Cost Sheet - Rangka',
+    documentCode: 'JCS-2026-01B',
+    authorizedBy: 'Supervisor Dept. 2',
+    description:
+      'Komponen disambung dengan pasak, lem kayu, dan paku tembak pneumatik, lalu dipasang pegas dudukan menjadi rangka sofa kokoh.',
+    journalDebit: 'Barang Dalam Proses - Dept. 2 (Perakitan)',
+    journalCredit: 'Persediaan WIP & Bahan Penolong (Per/Lem)',
+    amount: 22450000,
+  },
+  {
+    id: 4,
+    code: 'STG-05',
+    title: 'Dept. 3: Pelapisan Kain, Busa & QC',
+    zoneId: 'dept-upholstery',
+    documentName: 'QC Inspection Report',
+    documentCode: 'QC-PASS-882',
+    authorizedBy: 'Inspektur Quality Control',
+    description:
+      'Rangka dibalut busa dan kain pelapis linen, dijahit presisi, dipasang kaki kayu, dibersihkan, dan diperiksa ketat di stasiun QC.',
+    journalDebit: 'Barang Dalam Proses - Dept. 3 (Upholstery)',
+    journalCredit: 'Bahan Penolong (Kain/Busa) & Upah/BOP Dept. 3',
+    amount: 9850000,
+  },
+  {
+    id: 5,
+    code: 'STG-06',
+    title: 'Penyimpanan Barang Jadi & Surat Jalan',
+    zoneId: 'finished-warehouse',
+    documentName: 'Finished Goods Receipt & Surat Jalan',
+    documentCode: 'DO-2026-091',
+    authorizedBy: 'Kepala Gudang Barang Jadi',
+    description:
+      'Sofa lulus QC masuk ke rak Gudang Barang Jadi dengan SKU resmi, lalu siap dikirim ke pelanggan berdasarkan Surat Jalan (DO).',
+    journalDebit: 'Persediaan Barang Jadi (Sofa 3-Seater)',
+    journalCredit: 'Barang Dalam Proses - Dept. 3',
+    amount: 32300000,
+  },
+];
+
+export const INITIAL_SKUS: SkuItem[] = [
+  {
+    sku: 'KAYU-JATI-01',
+    name: 'Papan Kayu Jati Solid (Kiln Grade A)',
+    category: 'Bahan Baku Utama',
+    zoneId: 'raw-warehouse',
+    rackCode: 'RAK-BB-A1',
+    unit: 'Batang',
+    bookQty: 24,
+    physicalQty: 20, // Discrepancy for Audit Case #1!
+    unitCost: 480000,
+    binCardUpdated: '14 Nov 2026',
+  },
+  {
+    sku: 'KAYU-MAHONI-02',
+    name: 'Balok Kayu Mahoni Kering (200x12cm)',
+    category: 'Bahan Baku Utama',
+    zoneId: 'raw-warehouse',
+    rackCode: 'RAK-BB-A2',
+    unit: 'Batang',
+    bookQty: 30,
+    physicalQty: 30,
+    unitCost: 310000,
+    binCardUpdated: '14 Nov 2026',
+  },
+  {
+    sku: 'FAB-LINEN-04',
+    name: 'Kain Pelapis Woven Linen (Teal & Sand)',
+    category: 'Bahan Penolong',
+    zoneId: 'raw-warehouse',
+    rackCode: 'RAK-BB-B1',
+    unit: 'Roll (50m)',
+    bookQty: 12,
+    physicalQty: 12,
+    unitCost: 1850000,
+    binCardUpdated: '13 Nov 2026',
+  },
+  {
+    sku: 'FOAM-HD-05',
+    name: 'Blok Busa High-Density D32',
+    category: 'Bahan Penolong',
+    zoneId: 'raw-warehouse',
+    rackCode: 'RAK-BB-B2',
+    unit: 'Blok',
+    bookQty: 18,
+    physicalQty: 18,
+    unitCost: 620000,
+    binCardUpdated: '14 Nov 2026',
+  },
+  {
+    sku: 'WIP-KOMP-01',
+    name: 'Set Komponen Kayu Terpotong (Sofa 3S)',
+    category: 'Barang Dalam Proses',
+    zoneId: 'wip-warehouse',
+    rackCode: 'RAK-WIP-01',
+    unit: 'Set',
+    bookQty: 6,
+    physicalQty: 6,
+    unitCost: 3100000,
+    binCardUpdated: '14 Nov 2026',
+  },
+  {
+    sku: 'WIP-RANGKA-02',
+    name: 'Rangka Sofa Terakit + Pegas Dudukan',
+    category: 'Barang Dalam Proses',
+    zoneId: 'wip-warehouse',
+    rackCode: 'RAK-WIP-02',
+    unit: 'Unit',
+    bookQty: 4,
+    physicalQty: 4,
+    unitCost: 4490000,
+    binCardUpdated: '14 Nov 2026',
+  },
+  {
+    sku: 'SOFA-3S-JATI',
+    name: 'Sofa 3-Seater Rangka Jati Linen Klasik',
+    category: 'Barang Jadi',
+    zoneId: 'finished-warehouse',
+    rackCode: 'RAK-BJ-01',
+    unit: 'Unit',
+    bookQty: 5,
+    physicalQty: 4, // 1 unit lacks QC pass / cut-off issue!
+    unitCost: 6460000,
+    binCardUpdated: '14 Nov 2026',
+  },
+];
+
+export const AUDIT_CASES: AuditCase[] = [
+  {
+    id: 'audit-stock-opname',
+    code: 'AUD-01',
+    title: 'Selisih Stock Opname Kayu Jati (SKU: KAYU-JATI-01)',
+    zoneId: 'raw-warehouse',
+    targetLabel: 'Rak Bahan Baku A1 (Kayu Jati)',
+    category: 'Stock Opname',
+    markerPos: [-14.2, 3.6, -7.2],
+    evidenceSummary:
+      'Auditor melakukan penghitungan fisik (Stock Opname) pada Rak KAYU-JATI-01 di Gudang Bahan Baku dan membandingkannya dengan Kartu Gantung (Bin Card) serta Buku Besar Perpetual.',
+    bookRecord: 'Saldo Buku Perpetual & Bin Card: 24 Batang Kayu Jati (@ Rp 480.000)',
+    physicalObservation: 'Hasil Hitung Fisik di Rak 3D: Hanya terdapat 20 Batang (Selisih Kurang 4 Batang / Rp 1.920.000).',
+    question: 'Apa penyebab paling relevan dan tindakan audit yang tepat atas selisih kurang 4 batang kayu jati ini?',
+    options: [
+      {
+        id: 'a',
+        label: 'Pengeluaran kayu dilakukan tanpa Material Requisition Form (MRF) atau pencurian; telusuri ke Dept. 1 & buat Jurnal Penyesuaian.',
+        isCorrect: true,
+        feedback:
+          'Tepat! Selisih fisik < saldo buku menunjukkan risiko pengeluaran tanpa MRF atau kehilangan fisik. Auditor wajib melacak pemakaian Dept. 1 sebelum mengusulkan jurnal koreksi selisih persediaan.',
+      },
+      {
+        id: 'b',
+        label: 'Abaikan selisih karena kurang dari 20% dan tetap gunakan saldo buku 24 batang di neraca.',
+        isCorrect: false,
+        feedback:
+          'Keliru. Dalam akuntansi perpetual dan audit persediaan, penyimpangan fisik material harus ditelusuri otorisasi MRF-nya dan disesuaikan ke nilai fisik sebenarnya.',
+      },
+      {
+        id: 'c',
+        label: 'Tambahkan langsung 4 batang di Bin Card tanpa persetujuan manajemen.',
+        isCorrect: false,
+        feedback:
+          'Keliru. Mengubah Bin Card agar cocok dengan buku tanpa bukti fisik melanggar integritas bukti audit.',
+      },
+    ],
+    correctJournal: 'Dr. Selisih/Kehilangan Persediaan (atau BDP Dept. 1 jika terbukti terpakai) Rp 1.920.000 | Cr. Persediaan Bahan Baku Rp 1.920.000',
+  },
+  {
+    id: 'audit-unauth-mrf',
+    code: 'AUD-02',
+    title: 'Perpindahan Bahan ke Dept. 1 Tanpa Otorisasi MRF',
+    zoneId: 'dept-cutting',
+    targetLabel: 'Meja Kerja & Dokumen Dept. 1 (Gergaji)',
+    category: 'Otorisasi Dokumen',
+    markerPos: [-1.8, 3.1, -5.0],
+    evidenceSummary:
+      'Di area mesin gergaji Dept. 1 ditemukan tumpukan papan kayu yang sedang dipotong, namun dokumen Material Requisition Form (MRF) di papan klip tidak bertanda tangan Kepala Gudang.',
+    bookRecord: 'Catatan Transfer Bahan Dept. 1: Batch #JO-042 belum tercatat keluar dari Gudang Bahan Baku.',
+    physicalObservation: 'Operator Dept. 1 sudah mulai memotong bahan tanpa slip MRF yang terotorisasi.',
+    question: 'Risiko pengendalian internal apa yang muncul dari temuan di Departemen 1 ini?',
+    options: [
+      {
+        id: 'a',
+        label: 'Risiko pemborosan biaya listrik mesin kiln dry.',
+        isCorrect: false,
+        feedback:
+          'Kurang tepat. Fokus utama dokumen MRF adalah akuntabilitas penyerahan persediaan dan pembebanan biaya bahan ke Job Order yang benar.',
+      },
+      {
+        id: 'b',
+        label: 'Pencatatan persediaan perpetual menjadi tidak akurat (overstated di gudang) dan biaya bahan tidak tertelusur ke Job Cost Sheet.',
+        isCorrect: true,
+        feedback:
+          'Benar! Tanpa otorisasi MRF sebelum barang keluar, bagian akuntansi tidak mendapat dasar penjurnalan dari Persediaan Bahan Baku ke Barang Dalam Proses (BDP Dept. 1).',
+      },
+      {
+        id: 'c',
+        label: 'Tidak ada risiko selama operator produksi mencatatnya di akhir bulan.',
+        isCorrect: false,
+        feedback:
+          'Keliru. Sistem perpetual mewajibkan pencatatan real-time berdasarkan perpindahan dokumen yang sah.',
+      },
+    ],
+    correctJournal: 'Rekomendasi Pengendalian: Terapkan verifikasi MRF wajib di gerbang Gudang BB sebelum mesin Dept. 1 memproses batch.',
+  },
+  {
+    id: 'audit-sod-wip',
+    code: 'AUD-03',
+    title: 'Pelanggaran Pemisahan Tugas (Segregation of Duties) di Gudang WIP',
+    zoneId: 'wip-warehouse',
+    targetLabel: 'Pintu Akses & Rak Gudang WIP',
+    category: 'Segregation of Duties',
+    markerPos: [9.8, 3.2, -5.5],
+    evidenceSummary:
+      'Observasi lapangan menunjukkan operator produksi berseragam oranye berada di dalam zona terlarang Gudang WIP memegang kunci rak serta mengisi sendiri Kartu Gantung (Bin Card) WIP.',
+    bookRecord: 'SOP PT. ABC: Penjaga Gudang (seragam biru) terpisah dari fungsi Produksi & Akuntansi.',
+    physicalObservation: 'Operator Produksi bebas mengambil rangka sofa di Gudang WIP tanpa verifikasi Penjaga Gudang.',
+    question: 'Mengapa kondisi di Gudang WIP ini diklasifikasikan sebagai temuan kelemahan Pengendalian Internal (SoD)?',
+    options: [
+      {
+        id: 'a',
+        label: 'Karena operator produksi merangkap fungsi penyimpanan fisik (custody) dan pencatatan Bin Card, membuka celah penyalahgunaan & manipulasi unit WIP.',
+        isCorrect: true,
+        feedback:
+          'Sangat tepat! Pemisahan Tugas (Custody vs Operations vs Record-keeping) mencegah satu pihak mengambil barang sekaligus menutupi selisih pada catatan gudang.',
+      },
+      {
+        id: 'b',
+        label: 'Karena seragam oranye tidak sesuai dengan warna dinding gudang WIP.',
+        isCorrect: false,
+        feedback:
+          'Keliru. Seragam melambangkan pemisahan fungsi organisasi antara petugas gudang dan operator produksi.',
+      },
+      {
+        id: 'c',
+        label: 'Karena Gudang WIP seharusnya tidak memiliki pintu akses sama sekali.',
+        isCorrect: false,
+        feedback:
+          'Keliru. Gudang WIP justru wajib bersekat fisik dan memiliki akses kontrol ketat.',
+      },
+    ],
+    correctJournal: 'Rekomendasi Audit: Cabut kunci akses Gudang WIP dari operator produksi; wajibkan WIP Transfer Ticket bertanda tangan dua pihak.',
+  },
+  {
+    id: 'audit-qc-bypass',
+    code: 'AUD-04',
+    title: 'Pencatatan Barang Jadi Tanpa Lulus Uji Kualitas (QC)',
+    zoneId: 'dept-upholstery',
+    targetLabel: 'Stasiun QC Dept. 3 (Upholstery)',
+    category: 'Quality Control & Cut-off',
+    markerPos: [-2.2, 3.1, 6.2],
+    evidenceSummary:
+      'Di Stasiun QC Dept. 3 ditemukan 1 unit Sofa 3-Seater berlabel tag merah (jahitan sandaran terlepas), namun laporan produksi harian sudah mentransfer nilainya ke Persediaan Barang Jadi.',
+    bookRecord: 'Jurnal Akuntansi mencatat 5 unit Sofa masuk ke Persediaan Barang Jadi (SKU SOFA-3S-JATI).',
+    physicalObservation: 'Hanya 4 unit yang berstempel QC Pass; 1 unit masih tertahan di zona perbaikan Dept. 3.',
+    question: 'Koreksi akuntansi dan pengujian audit apa yang harus dilakukan atas unit sofa yang belum lulus QC tersebut?',
+    options: [
+      {
+        id: 'a',
+        label: 'Biarkan tercatat di Barang Jadi karena sudah berbentuk sofa utuh.',
+        isCorrect: false,
+        feedback:
+          'Keliru. Barang yang belum lolos QC belum memenuhi syarat sebagai Barang Jadi siap jual dan berisiko melebihsajikan nilai persediaan siap kirim.',
+      },
+      {
+        id: 'b',
+        label: 'Reklasifikasi kembali 1 unit (Rp 6.460.000) dari Persediaan Barang Jadi ke Barang Dalam Proses (BDP Dept. 3) hingga lulus QC.',
+        isCorrect: true,
+        feedback:
+          'Benar! Pengujian pisah batas (cut-off) dan klasifikasi mewajibkan unit cacat/dalam pengerjaan ulang tetap berada di akun BDP Dept. 3, bukan Barang Jadi.',
+      },
+      {
+        id: 'c',
+        label: 'Langsung terbitkan Surat Jalan untuk dikirim ke pelanggan.',
+        isCorrect: false,
+        feedback:
+          'Sangat berisiko! Mengirim barang cacat melanggar SOP Quality Control sebelum masuk Gudang Barang Jadi.',
+      },
+    ],
+    correctJournal: 'Dr. Barang Dalam Proses - Dept. 3 Rp 6.460.000 | Cr. Persediaan Barang Jadi Rp 6.460.000',
+  },
+  {
+    id: 'audit-do-cutoff',
+    code: 'AUD-05',
+    title: 'Uji Pisah Batas (Cut-Off) Surat Jalan di Loading Bay',
+    zoneId: 'finished-warehouse',
+    targetLabel: 'Loading Bay & Rak Barang Jadi',
+    category: 'Quality Control & Cut-off',
+    markerPos: [-14.2, 3.3, 7.2],
+    evidenceSummary:
+      'Pada area Loading Bay Gudang Barang Jadi, dokumen Surat Jalan #DO-2026-089 tertanggal hari ini sudah diterbitkan dan penjualan sudah diakui, namun palet sofa masih terparkir di dalam gudang.',
+    bookRecord: 'Jurnal Penjualan & HPP untuk DO-2026-089 sudah dicatat mengurangi Persediaan Barang Jadi.',
+    physicalObservation: 'Sofa pesanan #DO-2026-089 masih berada di dermaga muat (belum diserahkan ke ekspedisi/pelanggan).',
+    question: 'Apa implikasi temuan pisah batas (cut-off) Surat Jalan ini terhadap laporan keuangan PT. ABC?',
+    options: [
+      {
+        id: 'a',
+        label: 'Penjualan & Piutang tercatat terlalu cepat (overstated) sementara Persediaan Barang Jadi tercatat terlalu rendah (understated); lakukan jurnal balik cut-off.',
+        isCorrect: true,
+        feedback:
+          'Tepat! Jika barang belum dikirim (FOB Destination / belum serah terima fisik pada Surat Jalan), pengakuan penjualan & pengurangan persediaan harus ditunda.',
+      },
+      {
+        id: 'b',
+        label: 'Tidak berdampak pada laporan keuangan karena Surat Jalan sudah dicetak.',
+        isCorrect: false,
+        feedback:
+          'Keliru. Dokumen yang dicetak tanpa pergerakan fisik aktual adalah indikasi salah saji cut-off.',
+      },
+      {
+        id: 'c',
+        label: 'Catat sebagai Barang Dalam Proses (WIP).',
+        isCorrect: false,
+        feedback:
+          'Keliru. Sofa sudah lulus QC sehingga tetap merupakan Persediaan Barang Jadi sampai benar-benar dikirim.',
+      },
+    ],
+    correctJournal: 'Jurnal Koreksi Cut-Off: Dr. Penjualan / Cr. Piutang Usaha & Dr. Persediaan Barang Jadi / Cr. HPP',
+  },
+];

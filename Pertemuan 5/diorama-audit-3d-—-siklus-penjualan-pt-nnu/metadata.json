@@ -1,0 +1,6 @@
+{
+  "name": "Diorama Audit 3D — Siklus Penjualan PT NNU",
+  "description": "Diorama 3D isometrik interaktif berbasis Three.js yang memvisualisasikan seluruh siklus penjualan, penagihan, 5 temuan anomali audit, jurnal penyesuaian (AJP), dan dampak laporan keuangan PT Nusantara Niaga Utama oleh KAP Nasya & Rekan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

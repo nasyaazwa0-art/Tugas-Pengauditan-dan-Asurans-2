@@ -1,0 +1,6 @@
+{
+  "name": "PT. ABC — Simulasi 3D Manufaktur & Praktikum Audit",
+  "description": "Simulasi 3D Isometrik interaktif alur produksi sofa, pengendalian internal tiga gudang, akuntansi perpetual, dan praktikum auditing PT. ABC.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
