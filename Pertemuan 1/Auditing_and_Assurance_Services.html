@@ -1,0 +1,2112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="carbon">
+  <title>Sales Transactions Architecture &amp; Audit Workflow — Chapter 14 (Arens et al., 18th Ed.)</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Semantic additions */
+      --positive: #198038;
+      --warning: #7a5600;
+      --warning-container: #fcf4d6;
+      --tertiary-container: #defbe6;
+      --error-container: #fff1f1;
+      --focus: #0f62fe;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Type scale (Dashboard / Explorer) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --indicator-teal: 2px solid var(--data-3);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1320px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--on-surface-variant);
+      font-weight: 500;
+    }
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.18;
+      margin: 0;
+    }
+    .headline strong {
+      font-weight: 600;
+    }
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      line-height: 1.25;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0;
+    }
+    .helper-text {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+      max-width: 68ch;
+    }
+
+    /* Header block */
+    .masthead {
+      display: grid;
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      gap: var(--space-lg);
+      padding-bottom: var(--space-lg);
+      border-bottom: var(--rule);
+      align-items: end;
+    }
+    .masthead-main {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .masthead h1 {
+      font-size: var(--display-size);
+    }
+    .masthead-meta {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-left: 3px solid var(--primary);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .masthead-meta-row {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      font-size: 0.8125rem;
+      border-top: var(--rule);
+      padding-top: var(--space-xs);
+    }
+    .masthead-meta-row:first-of-type {
+      border-top: 0;
+      padding-top: 0;
+    }
+    .mono-val {
+      font-family: var(--font-label);
+      color: var(--on-surface);
+      font-weight: 500;
+    }
+
+    /* Cycle Lane Context Bar */
+    .cycle-bar {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: var(--space-xs);
+      background: var(--background);
+    }
+    .cycle-lane-pill {
+      background: var(--surface-container);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: 2px solid transparent;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .cycle-lane-pill.is-active {
+      background: var(--surface-container-low);
+      border-bottom: var(--indicator);
+    }
+    .cycle-lane-pill.is-muted {
+      opacity: 0.72;
+    }
+    .cycle-lane-name {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+    .cycle-lane-accounts {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* KPI Summary Tiles */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      border-bottom: 2px solid transparent;
+    }
+    .kpi-tile.key-tile {
+      border-bottom: var(--indicator);
+    }
+    .kpi-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 2rem;
+      line-height: 1.1;
+      color: var(--on-surface);
+    }
+    .kpi-desc {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Section Head */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+    }
+    .section-head-copy {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    /* Controls & Buttons */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .btn {
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 500;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline);
+      background: var(--background);
+      color: var(--on-surface);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+      text-align: left;
+    }
+    .btn:hover {
+      background: var(--surface-container-high);
+    }
+    .btn.is-active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn.is-active-teal {
+      background: var(--data-3);
+      border-color: var(--data-3);
+      color: var(--on-primary);
+    }
+    .btn.is-active-purple {
+      background: var(--data-2);
+      border-color: var(--data-2);
+      color: var(--on-primary);
+    }
+    .btn-ghost {
+      border-color: transparent;
+      background: transparent;
+      color: var(--primary);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-container);
+    }
+
+    /* Direction Status Banner */
+    .direction-banner {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-left: 3px solid var(--primary);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-md);
+      align-items: center;
+    }
+    .direction-banner.mode-tracing {
+      border-left-color: var(--data-3);
+    }
+    .direction-banner.mode-match {
+      border-left-color: var(--data-2);
+    }
+    .direction-banner.mode-overview {
+      border-left-color: var(--secondary);
+    }
+    .direction-banner-text {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .direction-banner-title {
+      font-weight: 600;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+    }
+    .direction-banner-detail {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      max-width: 78ch;
+    }
+    .direction-badge-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    /* Tags */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 10px;
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 500;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      white-space: nowrap;
+    }
+    .tag-teal {
+      background: var(--tertiary-container);
+      color: var(--on-surface);
+    }
+    .tag-warn {
+      background: var(--warning-container);
+      color: var(--on-surface);
+    }
+    .tag-error {
+      background: var(--error-container);
+      color: var(--error);
+    }
+    .tag-neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    /* Architecture Diagram + Inspector Layout */
+    .arch-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .arch-canvas-wrap {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    /* Swimlane Architectural Grid inside Canvas */
+    .swimlane-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .swimlane-row {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: grid;
+      grid-template-columns: 150px minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: stretch;
+    }
+
+    .swimlane-label-col {
+      border-right: var(--rule);
+      padding-right: var(--space-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: var(--space-xs);
+    }
+    .swimlane-tier-code {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .swimlane-tier-name {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      line-height: 1.25;
+    }
+
+    /* 4 Columns for Business Functions */
+    .fn-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .arch-node {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      text-align: left;
+      font-family: var(--font-body);
+      min-height: 44px;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out);
+    }
+    .arch-node:hover {
+      background: var(--surface-container-high);
+    }
+    .arch-node.is-selected {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      border-bottom: 2px solid var(--primary);
+    }
+    .arch-node.is-highlighted-vouch {
+      border-color: var(--data-1);
+      border-bottom: 3px solid var(--data-1);
+      background: var(--primary-container);
+    }
+    .arch-node.is-highlighted-trace {
+      border-color: var(--data-3);
+      border-bottom: 3px solid var(--data-3);
+      background: var(--tertiary-container);
+    }
+    .arch-node.is-highlighted-match {
+      border-color: var(--data-2);
+      border-bottom: 3px solid var(--data-2);
+      background: var(--surface-container-low);
+    }
+    .arch-node.is-dimmed {
+      opacity: 0.42;
+    }
+    .node-code {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+    .node-title {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      line-height: 1.25;
+    }
+    .node-sub {
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+      line-height: 1.35;
+    }
+
+    /* Interactive SVG Direction Flow (Figure 14-4) */
+    .svg-flow-container {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .svg-flow-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .svg-scroll-shell {
+      width: 100%;
+      overflow-x: auto;
+    }
+    .direction-svg {
+      width: 100%;
+      min-width: 680px;
+      height: auto;
+      display: block;
+    }
+    .svg-doc-box {
+      fill: var(--surface-container);
+      stroke: var(--outline);
+      stroke-width: 1.25;
+      cursor: pointer;
+      transition: fill var(--dur-micro) var(--ease-out), stroke var(--dur-micro) var(--ease-out);
+    }
+    .svg-doc-box:hover {
+      fill: var(--surface-container-high);
+    }
+    .svg-doc-box.is-selected {
+      fill: var(--primary-container);
+      stroke: var(--primary);
+      stroke-width: 2;
+    }
+    .svg-doc-box.is-vouch-active {
+      fill: var(--primary-container);
+      stroke: var(--data-1);
+      stroke-width: 2;
+    }
+    .svg-doc-box.is-trace-active {
+      fill: var(--tertiary-container);
+      stroke: var(--data-3);
+      stroke-width: 2;
+    }
+    .svg-doc-box.is-match-active {
+      fill: var(--surface-container-low);
+      stroke: var(--data-2);
+      stroke-width: 2;
+    }
+    .svg-doc-label {
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 600;
+      fill: var(--on-surface);
+      pointer-events: none;
+    }
+    .svg-doc-sub {
+      font-family: var(--font-label);
+      font-size: 10px;
+      fill: var(--on-surface-variant);
+      pointer-events: none;
+    }
+    .svg-arrow-base {
+      stroke: var(--outline);
+      stroke-width: 1.5;
+      fill: none;
+    }
+    .svg-arrow-vouch {
+      stroke: var(--data-1);
+      stroke-width: 2.5;
+      fill: none;
+    }
+    .svg-arrow-trace {
+      stroke: var(--data-3);
+      stroke-width: 2.5;
+      fill: none;
+    }
+    .svg-arrow-match {
+      stroke: var(--data-2);
+      stroke-width: 2;
+      stroke-dasharray: 5 3;
+      fill: none;
+    }
+    .svg-path-label {
+      font-family: var(--font-label);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    /* Controls & Audit Response Tier Grid */
+    .control-chip-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .control-chip {
+      background: var(--surface-container);
+      padding: var(--space-xs) var(--space-sm);
+      border-left: 2px solid var(--outline);
+      font-size: 0.75rem;
+      line-height: 1.35;
+      color: var(--on-surface);
+      cursor: pointer;
+      text-align: left;
+      border-top: 0;
+      border-right: 0;
+      border-bottom: 0;
+      font-family: var(--font-body);
+    }
+    .control-chip:hover {
+      background: var(--surface-container-high);
+    }
+    .control-chip.is-highlighted {
+      border-left-color: var(--primary);
+      background: var(--primary-container);
+    }
+    .control-chip.is-deficiency {
+      border-left-color: var(--error);
+      background: var(--error-container);
+    }
+    .control-id {
+      font-family: var(--font-label);
+      font-weight: 600;
+      margin-right: var(--space-xs);
+    }
+
+    /* Inspector Sidebar */
+    .inspector-panel {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      border-top: var(--indicator);
+    }
+    .inspector-block {
+      background: var(--background);
+      padding: var(--space-md);
+      border: var(--rule);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .inspector-list {
+      margin: 0;
+      padding-left: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+    .inspector-list li strong {
+      font-weight: 600;
+    }
+
+    /* 7 Objectives Filter Strip & Matrix */
+    .objectives-toolbar {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .obj-pill-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: var(--space-xs);
+    }
+    .obj-pill {
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm);
+      min-height: 44px;
+      cursor: pointer;
+      text-align: left;
+      font-family: var(--font-body);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .obj-pill:hover {
+      background: var(--surface-container-high);
+    }
+    .obj-pill.is-active {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      border-bottom: var(--indicator);
+    }
+    .obj-pill-num {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+    .obj-pill-name {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: end;
+      justify-content: space-between;
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      min-width: 220px;
+      flex: 1 1 240px;
+      max-width: 340px;
+    }
+    .field-input, .field-select {
+      height: 40px;
+      background: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      padding: 0 var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      border-radius: var(--rounded);
+    }
+    .field-select {
+      padding-right: var(--space-xl);
+    }
+
+    /* Data Table (Table 14-2) */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-top: var(--rule);
+      border-bottom: var(--rule);
+    }
+    table.audit-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.875rem;
+      min-width: 820px;
+    }
+    table.audit-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      font-weight: 600;
+      vertical-align: bottom;
+    }
+    table.audit-table tbody tr {
+      border-top: var(--rule);
+    }
+    table.audit-table tbody tr:nth-child(even) {
+      background: var(--surface-container-low);
+    }
+    table.audit-table tbody tr.is-highlighted {
+      background: var(--primary-container);
+    }
+    table.audit-table td {
+      padding: var(--space-md);
+      vertical-align: top;
+      line-height: 1.45;
+    }
+    .cell-list {
+      margin: 0;
+      padding-left: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .proc-ref {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* Methodology & Scenario Section */
+    .lower-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .card-wrapper {
+      container-type: inline-size;
+    }
+    .method-card {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .method-step {
+      background: var(--background);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .method-step-num {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .method-step-title {
+      font-weight: 600;
+      font-size: 0.9375rem;
+    }
+    .method-step-desc {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Scenario Diagnostic */
+    .scenario-box {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .scenario-buttons {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: var(--space-sm);
+    }
+    .scenario-btn {
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-left: 3px solid var(--outline);
+      padding: var(--space-sm) var(--space-md);
+      cursor: pointer;
+      text-align: left;
+      font-family: var(--font-body);
+      min-height: 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .scenario-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .scenario-btn.is-active {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      border-left: 3px solid var(--primary);
+    }
+    .scenario-output {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .scenario-kv {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .scenario-kv-full {
+      grid-column: 1 / -1;
+      border-top: var(--rule);
+      padding-top: var(--space-sm);
+    }
+
+    /* Ada / Phase Flow Footer */
+    .evidence-strip {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-left: 3px solid var(--data-3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Container & Media Queries */
+    @container (max-width: 440px) {
+      .scenario-output {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 1024px) {
+      .masthead {
+        grid-template-columns: 1fr;
+      }
+      .arch-workspace {
+        grid-template-columns: 1fr;
+      }
+      .lower-grid {
+        grid-template-columns: 1fr;
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .cycle-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-lg);
+      }
+      .kpi-grid, .cycle-bar, .fn-grid, .scenario-output {
+        grid-template-columns: 1fr;
+      }
+      .swimlane-row {
+        grid-template-columns: 1fr;
+      }
+      .swimlane-label-col {
+        border-right: 0;
+        border-bottom: var(--rule);
+        padding-right: 0;
+        padding-bottom: var(--space-xs);
+      }
+      .direction-banner {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+
+    <!-- MASTHEAD -->
+    <header class="masthead">
+      <div class="masthead-main">
+        <span class="label">Chapter 14 &middot; Lane 1 Architecture &middot; Sales &amp; Collection Cycle</span>
+        <h1 class="headline">Sales Transactions: <strong>Audit Architecture &amp; Evidence Workflow</strong></h1>
+        <p class="helper-text">
+          Interactive architectural blueprint of Lane 1 (Sales) from <em>Auditing and Assurance Services: An Integrated Approach</em> (18th Ed.). Explore how customer requests flow through four core business functions and documents into the general ledger, how key controls mitigate misstatement risk, and how direction of testing (Vouching vs. Tracing) satisfies the seven transaction-related audit objectives.
+        </p>
+      </div>
+      <div class="masthead-meta" aria-label="Scope metadata">
+        <span class="label">Reference Case &amp; Scope</span>
+        <div class="masthead-meta-row">
+          <span>Illustrative Entity</span>
+          <span class="mono-val">Hillsburg Hardware Co.</span>
+        </div>
+        <div class="masthead-meta-row">
+          <span>Cycle Class (Lane 1)</span>
+          <span class="mono-val">Sales (Cash &amp; On Account)</span>
+        </div>
+        <div class="masthead-meta-row">
+          <span>General Ledger Accounts</span>
+          <span class="mono-val">Sales &middot; Accounts Receivable</span>
+        </div>
+        <div class="masthead-meta-row">
+          <span>Audit Phase</span>
+          <span class="mono-val">Phase II (TOC &amp; STOT)</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- CYCLE LANE CONTEXT STRIP -->
+    <section aria-label="Five classes of transactions in the sales and collection cycle">
+      <div class="section-head">
+        <div class="section-head-copy">
+          <span class="label">Table 14-1 Context</span>
+          <h2 class="section-title">Five Classes of Transactions in the Cycle</h2>
+        </div>
+        <span class="tag">Lane 1 Focused View</span>
+      </div>
+      <div class="cycle-bar" style="margin-top: var(--space-md);">
+        <div class="cycle-lane-pill is-active">
+          <span class="label">Lane 1 &middot; Active</span>
+          <span class="cycle-lane-name">1. Sales (Cash &amp; Credit)</span>
+          <span class="cycle-lane-accounts">Sales &middot; Accounts Receivable</span>
+        </div>
+        <div class="cycle-lane-pill is-muted">
+          <span class="label">Lane 2</span>
+          <span class="cycle-lane-name">2. Cash Receipts</span>
+          <span class="cycle-lane-accounts">Cash in Bank &middot; AR</span>
+        </div>
+        <div class="cycle-lane-pill is-muted">
+          <span class="label">Lane 3</span>
+          <span class="cycle-lane-name">3. Sales Returns &amp; Allowances</span>
+          <span class="cycle-lane-accounts">Returns &middot; AR</span>
+        </div>
+        <div class="cycle-lane-pill is-muted">
+          <span class="label">Lane 4</span>
+          <span class="cycle-lane-name">4. Write-off of Uncollectibles</span>
+          <span class="cycle-lane-accounts">Allowance &middot; AR</span>
+        </div>
+        <div class="cycle-lane-pill is-muted">
+          <span class="label">Lane 5</span>
+          <span class="cycle-lane-name">5. Estimate of Bad Debt</span>
+          <span class="cycle-lane-accounts">Bad Debt Exp. &middot; Allowance</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI METRICS -->
+    <section class="kpi-grid" aria-label="Architecture scope metrics">
+      <div class="kpi-tile key-tile">
+        <span class="label">Core Business Functions</span>
+        <span class="kpi-value">04</span>
+        <span class="kpi-desc">Orders, Credit, Shipping, Billing &amp; Recording</span>
+      </div>
+      <div class="kpi-tile">
+        <span class="label">Audit Objectives</span>
+        <span class="kpi-value">07</span>
+        <span class="kpi-desc">Occurrence through Presentation &amp; Disclosure</span>
+      </div>
+      <div class="kpi-tile">
+        <span class="label">Key Internal Controls</span>
+        <span class="kpi-value">11</span>
+        <span class="kpi-desc">Controls C1&ndash;C11 plus 1 duplicate-invoice deficiency</span>
+      </div>
+      <div class="kpi-tile">
+        <span class="label">Testing Directions</span>
+        <span class="kpi-value">02</span>
+        <span class="kpi-desc">Vouching (Occurrence) vs. Tracing (Completeness)</span>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE ARCHITECTURE DIAGRAM & STAGE INSPECTOR -->
+    <section aria-label="Interactive Lane 1 Architecture Diagram">
+      <div class="section-head">
+        <div class="section-head-copy">
+          <span class="label">Interactive Swimlane Architecture &amp; Figure 14-4 Flow</span>
+          <h2 class="section-title">Lane 1 Workflow: Business Functions, Controls &amp; Direction of Tests</h2>
+        </div>
+        <div class="btn-row" role="group" aria-label="Direction of audit testing mode">
+          <button type="button" class="btn is-active" id="dir-btn-overview" onclick="setDirectionMode('overview')">All Flows (System View)</button>
+          <button type="button" class="btn" id="dir-btn-vouch" onclick="setDirectionMode('vouch')">&larr; Vouching (Occurrence)</button>
+          <button type="button" class="btn" id="dir-btn-trace" onclick="setDirectionMode('trace')">&rarr; Tracing (Completeness)</button>
+          <button type="button" class="btn" id="dir-btn-match" onclick="setDirectionMode('match')">3-Way Match (Accuracy)</button>
+        </div>
+      </div>
+
+      <!-- Direction Explanation Banner -->
+      <div id="direction-banner" class="direction-banner mode-overview" style="margin-top: var(--space-md);">
+        <div class="direction-banner-text">
+          <span class="direction-banner-title" id="dir-banner-title">System Overview: End-to-End Sales Transaction Processing</span>
+          <span class="direction-banner-detail" id="dir-banner-detail">
+            Select any of the 4 Business Functions, any Document node in Figure 14-4, or a Direction of Testing mode above to inspect controls, Hillsburg Hardware Co. audit procedures, and misstatement risks.
+          </span>
+        </div>
+        <div class="direction-badge-group" id="dir-banner-tags">
+          <span class="tag">Lane 1: Sales</span>
+          <span class="tag-neutral tag">Interactive Diagram</span>
+        </div>
+      </div>
+
+      <div class="arch-workspace" style="margin-top: var(--space-md);">
+        <!-- Left 8-col: Layered Architecture Diagram -->
+        <div class="arch-canvas-wrap">
+          <div class="swimlane-stack">
+
+            <!-- Tier 1: Class & Accounts -->
+            <div class="swimlane-row">
+              <div class="swimlane-label-col">
+                <span class="swimlane-tier-code">Tier 01</span>
+                <span class="swimlane-tier-name">Class &amp; Accounts</span>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; justify-content: space-between;">
+                <div style="display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center;">
+                  <span class="tag">Class: Sales (Cash &amp; On Account)</span>
+                  <span class="tag-neutral tag">Debit: Accounts Receivable / Cash</span>
+                  <span class="tag-neutral tag">Credit: Sales Revenue</span>
+                </div>
+                <span class="label">Objective: Fair Presentation per GAAP</span>
+              </div>
+            </div>
+
+            <!-- Tier 2: 4 Core Business Functions -->
+            <div class="swimlane-row">
+              <div class="swimlane-label-col">
+                <span class="swimlane-tier-code">Tier 02</span>
+                <span class="swimlane-tier-name">4 Core Business Functions</span>
+              </div>
+              <div class="fn-grid" id="fn-nodes-grid">
+                <button type="button" class="arch-node is-selected" id="fn-node-orders" onclick="selectStage('orders')">
+                  <span class="node-code">FUNC 01</span>
+                  <span class="node-title">Processing Customer Orders</span>
+                  <span class="node-sub">Offer to buy; initiates cycle &amp; creates sales order</span>
+                </button>
+                <button type="button" class="arch-node" id="fn-node-credit" onclick="selectStage('credit')">
+                  <span class="node-code">FUNC 02</span>
+                  <span class="node-title">Granting Credit</span>
+                  <span class="node-sub">Preapproved credit limits; prevents bad debts</span>
+                </button>
+                <button type="button" class="arch-node" id="fn-node-shipping" onclick="selectStage('shipping')">
+                  <span class="node-code">FUNC 03</span>
+                  <span class="node-title">Shipping Goods</span>
+                  <span class="node-sub">Transfer of ownership &amp; revenue trigger</span>
+                </button>
+                <button type="button" class="arch-node" id="fn-node-billing" onclick="selectStage('billing')">
+                  <span class="node-code">FUNC 04</span>
+                  <span class="node-title">Billing &amp; Recording Sales</span>
+                  <span class="node-sub">Invoicing, sales journal, AR master &amp; GL</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Tier 3: Figure 14-4 SVG Direction of Tests & Document Flow -->
+            <div class="svg-flow-container">
+              <div class="svg-flow-header">
+                <div>
+                  <span class="label">Tier 03 &middot; Documents &amp; Records Chain (Figure 14-4)</span>
+                  <div style="font-size: 0.875rem; font-weight: 600; margin-top: 2px;">Direction of Audit Tests: Vouching (Occurrence) vs. Tracing (Completeness)</div>
+                </div>
+                <span class="label" id="svg-mode-caption">Click any document box to inspect</span>
+              </div>
+              <div class="svg-scroll-shell">
+                <svg class="direction-svg" viewBox="0 0 880 230" role="img" aria-label="Figure 14-4 Direction of tests for sales across Customer Order, Shipping Document, Duplicate Sales Invoice, Sales Journal, and General Ledger / Accounts Receivable Database">
+                  <defs>
+                    <marker id="arrow-neutral" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--outline)" />
+                    </marker>
+                    <marker id="arrow-vouch" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--data-1)" />
+                    </marker>
+                    <marker id="arrow-trace" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--data-3)" />
+                    </marker>
+                    <marker id="arrow-match" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--data-2)" />
+                    </marker>
+                  </defs>
+
+                  <!-- Top Band: Completeness (Tracing) Path -->
+                  <g id="svg-layer-trace">
+                    <text x="195" y="24" class="svg-path-label" fill="var(--data-3)">TRACING (Completeness: Tests for omitted / unbilled shipments)</text>
+                    <circle cx="242" cy="48" r="5" fill="var(--data-3)" />
+                    <text x="227" y="42" class="svg-doc-sub" fill="var(--data-3)">START</text>
+                    <path d="M 248 48 L 574 48" class="svg-arrow-trace" marker-end="url(#arrow-trace)" id="trace-line-main" />
+                    <path d="M 242 53 L 242 74" class="svg-arrow-trace" />
+                    <path d="M 412 48 L 412 74" class="svg-arrow-trace" marker-end="url(#arrow-trace)" />
+                    <path d="M 582 48 L 582 74" class="svg-arrow-trace" marker-end="url(#arrow-trace)" />
+                  </g>
+
+                  <!-- Document Chain Nodes (Middle Row y=78 to 146) -->
+                  <!-- 1. Customer / Sales Order -->
+                  <g onclick="selectStage('orders')" style="cursor:pointer;">
+                    <rect id="svg-doc-orders" x="14" y="78" width="136" height="68" class="svg-doc-box is-selected" />
+                    <text x="24" y="101" class="svg-doc-label">Customer &amp;</text>
+                    <text x="24" y="117" class="svg-doc-label">Sales Order</text>
+                    <text x="24" y="135" class="svg-doc-sub">AUTH + CREDIT (C1, C2)</text>
+                  </g>
+                  <line x1="150" y1="112" x2="174" y2="112" class="svg-arrow-base" marker-end="url(#arrow-neutral)" />
+
+                  <!-- 2. Shipping Document / Bill of Lading -->
+                  <g onclick="selectStage('shipping')" style="cursor:pointer;">
+                    <rect id="svg-doc-shipping" x="178" y="78" width="136" height="68" class="svg-doc-box" />
+                    <text x="188" y="101" class="svg-doc-label">Shipping Doc</text>
+                    <text x="188" y="117" class="svg-doc-label">(Bill of Lading)</text>
+                    <text x="188" y="135" class="svg-doc-sub">PRENUMBERED (C4, C5)</text>
+                  </g>
+                  <line x1="314" y1="112" x2="338" y2="112" class="svg-arrow-base" marker-end="url(#arrow-neutral)" />
+
+                  <!-- 3. Duplicate Sales Invoice -->
+                  <g onclick="selectStage('billing')" style="cursor:pointer;">
+                    <rect id="svg-doc-invoice" x="342" y="78" width="142" height="68" class="svg-doc-box" />
+                    <text x="352" y="101" class="svg-doc-label">Duplicate Sales</text>
+                    <text x="352" y="117" class="svg-doc-label">Invoice</text>
+                    <text x="352" y="135" class="svg-doc-sub">PRICE LIST (C6, C7, C8)</text>
+                  </g>
+                  <line x1="484" y1="112" x2="508" y2="112" class="svg-arrow-base" marker-end="url(#arrow-neutral)" />
+
+                  <!-- 4. Sales Journal / Transaction File -->
+                  <g onclick="selectStage('billing')" style="cursor:pointer;">
+                    <rect id="svg-doc-journal" x="512" y="78" width="140" height="68" class="svg-doc-box" />
+                    <text x="522" y="101" class="svg-doc-label">Sales Journal &amp;</text>
+                    <text x="522" y="117" class="svg-doc-label">Transaction File</text>
+                    <text x="522" y="135" class="svg-doc-sub">AUTO-POST (C10)</text>
+                  </g>
+                  <line x1="652" y1="112" x2="676" y2="112" class="svg-arrow-base" marker-end="url(#arrow-neutral)" />
+
+                  <!-- 5. General Ledger = Accounts Receivable Database -->
+                  <g onclick="selectStage('billing')" style="cursor:pointer;">
+                    <rect id="svg-doc-gl" x="680" y="78" width="186" height="68" class="svg-doc-box" />
+                    <text x="690" y="101" class="svg-doc-label">General Ledger =</text>
+                    <text x="690" y="117" class="svg-doc-label">AR Database &amp; Stmts</text>
+                    <text x="690" y="135" class="svg-doc-sub">RECONCILED (C9, C11)</text>
+                  </g>
+
+                  <!-- Bottom Band: Occurrence (Vouching) Path -->
+                  <g id="svg-layer-vouch">
+                    <circle cx="582" cy="182" r="5" fill="var(--data-1)" />
+                    <text x="594" y="186" class="svg-doc-sub" fill="var(--data-1)">START (Journal)</text>
+                    <path d="M 576 182 L 88 182" class="svg-arrow-vouch" marker-end="url(#arrow-vouch)" />
+                    <path d="M 582 177 L 582 150" class="svg-arrow-vouch" />
+                    <path d="M 412 182 L 412 150" class="svg-arrow-vouch" marker-end="url(#arrow-vouch)" />
+                    <path d="M 242 182 L 242 150" class="svg-arrow-vouch" marker-end="url(#arrow-vouch)" />
+                    <path d="M 82 182 L 82 150" class="svg-arrow-vouch" marker-end="url(#arrow-vouch)" />
+                    <text x="82" y="212" class="svg-path-label" fill="var(--data-1)">VOUCHING (Occurrence: Tests for fictitious / unshipped / duplicate recorded sales)</text>
+                  </g>
+
+                  <!-- 3-Way Match Overlay (Hidden unless Match mode active) -->
+                  <g id="svg-layer-match" style="display: none;">
+                    <path d="M 82 78 Q 245 28 412 78" class="svg-arrow-match" marker-end="url(#arrow-match)" />
+                    <path d="M 246 78 Q 329 44 412 78" class="svg-arrow-match" marker-end="url(#arrow-match)" />
+                    <text x="150" y="42" class="svg-path-label" fill="var(--data-2)">3-WAY MATCH: Compare Qty &amp; Description across Customer Order, Shipping Doc &amp; Sales Invoice</text>
+                  </g>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Tier 4: Key Internal Controls -->
+            <div class="swimlane-row">
+              <div class="swimlane-label-col">
+                <span class="swimlane-tier-code">Tier 04</span>
+                <span class="swimlane-tier-name">Key Internal Controls</span>
+              </div>
+              <div class="fn-grid">
+                <div class="control-chip-list">
+                  <button type="button" class="control-chip" onclick="selectStage('orders')"><span class="control-id">C2</span>Authorized shipping docs &amp; approved customer orders</button>
+                  <button type="button" class="control-chip" onclick="selectStage('orders')"><span class="control-id">AUTH</span>Order entry triggers prenumbered sales order</button>
+                </div>
+                <div class="control-chip-list">
+                  <button type="button" class="control-chip" onclick="selectStage('credit')"><span class="control-id">C1</span>Automated credit check vs. authorized limits</button>
+                  <button type="button" class="control-chip" onclick="selectStage('credit')"><span class="control-id">SOD</span>Credit-granting separated from sales staff</button>
+                </div>
+                <div class="control-chip-list">
+                  <button type="button" class="control-chip" onclick="selectStage('shipping')"><span class="control-id">C4</span>Shipping docs sent daily &amp; billed next day</button>
+                  <button type="button" class="control-chip" onclick="selectStage('shipping')"><span class="control-id">C5</span>Prenumbered bills of lading accounted weekly</button>
+                </div>
+                <div class="control-chip-list">
+                  <button type="button" class="control-chip" onclick="selectStage('billing')"><span class="control-id">C6 C7</span>Batch totals matched; approved price list</button>
+                  <button type="button" class="control-chip" onclick="selectStage('billing')"><span class="control-id">C8-11</span>Internal check, auto-post, AR-GL recon, stmts</button>
+                  <button type="button" class="control-chip is-deficiency" onclick="selectStage('billing')"><span class="control-id">DEF</span>No check preventing duplicate invoice entry</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tier 5: Audit Response (TOC & STOT) -->
+            <div class="swimlane-row">
+              <div class="swimlane-label-col">
+                <span class="swimlane-tier-code">Tier 05</span>
+                <span class="swimlane-tier-name">Audit Tests (TOC &amp; STOT)</span>
+              </div>
+              <div class="fn-grid">
+                <button type="button" class="arch-node" id="test-node-orders" onclick="selectStage('orders')">
+                  <span class="node-code">PROC 13e &middot; 14</span>
+                  <span class="node-title">Order &amp; Approval Tests</span>
+                  <span class="node-sub">Examine order for credit approval; include in 3-way match</span>
+                </button>
+                <button type="button" class="arch-node" id="test-node-credit" onclick="selectStage('credit')">
+                  <span class="node-code">TOC &middot; PROC 13e</span>
+                  <span class="node-title">Automated Credit Tests</span>
+                  <span class="node-sub">Test system rejection of over-limit or invalid customer IDs</span>
+                </button>
+                <button type="button" class="arch-node" id="test-node-shipping" onclick="selectStage('shipping')">
+                  <span class="node-code">PROC 10 &middot; 11 &middot; 13c</span>
+                  <span class="node-title">Sequence &amp; Cutoff Tests</span>
+                  <span class="node-sub">Account sequence; trace to journal; compare ship vs. invoice dates</span>
+                </button>
+                <button type="button" class="arch-node" id="test-node-billing" onclick="selectStage('billing')">
+                  <span class="node-code">PROC 1, 6-9, 12-14</span>
+                  <span class="node-title">Vouching &amp; Posting Tests</span>
+                  <span class="node-sub">Vouch journal to docs; recompute prices; foot &amp; trace to GL</span>
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Right 4-col: Synchronized Stage Inspector -->
+        <aside class="inspector-panel" aria-label="Selected stage details">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+            <span class="label" id="insp-code">FUNCTION 01 &middot; INSPECTOR</span>
+            <span class="tag" id="insp-tag">Initiates Cycle</span>
+          </div>
+          <h3 class="subhead" id="insp-title">Processing Customer Orders</h3>
+          <p class="helper-text" id="insp-summary">
+            A customer's request for goods initiates the entire sales and collection cycle. Legally, it is an offer to buy goods under specified terms.
+          </p>
+
+          <div class="inspector-block">
+            <span class="label">Documents &amp; Records</span>
+            <ul class="inspector-list" id="insp-docs"></ul>
+          </div>
+
+          <div class="inspector-block">
+            <span class="label">Key Internal Controls &amp; Authorizations</span>
+            <ul class="inspector-list" id="insp-controls"></ul>
+          </div>
+
+          <div class="inspector-block">
+            <span class="label">Tests of Controls (TOC) &amp; Substantive Tests (STOT)</span>
+            <ul class="inspector-list" id="insp-tests"></ul>
+          </div>
+
+          <div class="evidence-strip" id="insp-callout">
+            <span class="label">Primary Objective &amp; Risk Focus</span>
+            <span style="font-size: 0.8125rem; color: var(--on-surface);" id="insp-callout-text"></span>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 7 TRANSACTION-RELATED AUDIT OBJECTIVES MATRIX (TABLE 14-2) -->
+    <section aria-label="Seven transaction-related audit objectives matrix">
+      <div class="section-head">
+        <div class="section-head-copy">
+          <span class="label">Table 14-2 &amp; Figure 14-6 &middot; Hillsburg Hardware Co.</span>
+          <h2 class="section-title">The 7 Transaction-Related Audit Objectives Matrix</h2>
+        </div>
+        <button type="button" class="btn btn-ghost" onclick="resetMatrixFilters()">Reset Objective Filters</button>
+      </div>
+
+      <div class="objectives-toolbar" style="margin-top: var(--space-md);">
+        <div>
+          <span class="label" style="display: block; margin-bottom: var(--space-xs);">Select an Objective to Highlight Architecture &amp; Filter Matrix</span>
+          <div class="obj-pill-grid" id="obj-pill-grid">
+            <button type="button" class="obj-pill is-active" id="obj-pill-all" onclick="selectObjective('all')">
+              <span class="obj-pill-num">ALL 07</span>
+              <span class="obj-pill-name">All Objectives</span>
+            </button>
+            <button type="button" class="obj-pill" id="obj-pill-occurrence" onclick="selectObjective('occurrence')">
+              <span class="obj-pill-num">OBJ 01 &middot; Vouch</span>
+              <span class="obj-pill-name">Occurrence</span>
+            </button>
+            <button type="button" class="obj-pill" id="obj-pill-completeness" onclick="selectObjective('completeness')">
+              <span class="obj-pill-num">OBJ 02 &middot; Trace</span>
+              <span class="obj-pill-name">Completeness</span>
+            </button>
+            <button type="button" class="obj-pill" id="obj-pill-accuracy" onclick="selectObjective('accuracy')">
+              <span class="obj-pill-num">OBJ 03 &middot; 3-Way Match</span>
+              <span class="obj-pill-name">Accuracy</span>
+            </button>
+            <button type="button" class="obj-pill" id="obj-pill-posting" onclick="selectObjective('posting')">
+              <span class="obj-pill-num">OBJ 04 &middot; Foot/Trace</span>
+              <span class="obj-pill-name">Posting &amp; Sum.</span>
+            </button>
+            <button type="button" class="obj-pill" id="obj-pill-classification" onclick="selectObjective('classification')">
+              <span class="obj-pill-num">OBJ 05 &middot; Account</span>
+              <span class="obj-pill-name">Classification</span>
+            </button>
+            <button type="button" class="obj-pill" id="obj-pill-timing" onclick="selectObjective('timing')">
+              <span class="obj-pill-num">OBJ 06 &middot; Cutoff</span>
+              <span class="obj-pill-name">Timing</span>
+            </button>
+            <button type="button" class="obj-pill" id="obj-pill-presentation" onclick="selectObjective('presentation')">
+              <span class="obj-pill-num">OBJ 07 &middot; GAAP</span>
+              <span class="obj-pill-name">Presentation</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="filter-row">
+          <div class="field-group">
+            <label for="search-matrix" class="label">Filter Controls, Procedures, or Terms</label>
+            <input type="text" id="search-matrix" class="field-input" placeholder="e.g., bill of lading, C1, 13b, credit..." oninput="renderMatrixTable()">
+          </div>
+          <div class="field-group">
+            <label for="focus-column" class="label">Focus Audit Layer</label>
+            <select id="focus-column" class="field-select" onchange="renderMatrixTable()">
+              <option value="all">All Columns (Controls, TOC, Deficiencies, STOT)</option>
+              <option value="controls">Key Existing Controls &amp; Deficiencies</option>
+              <option value="toc">Tests of Controls (TOC)</option>
+              <option value="stot">Substantive Tests of Transactions (STOT)</option>
+            </select>
+          </div>
+          <div style="display: flex; align-items: center; gap: var(--space-sm); min-height: 40px;">
+            <span class="label" id="matrix-count-label">Showing 7 of 7 objectives</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap" style="margin-top: var(--space-md);">
+        <table class="audit-table">
+          <thead>
+            <tr>
+              <th style="width: 19%;">Transaction-Related Audit Objective &amp; Assertion</th>
+              <th style="width: 24%;" class="col-controls">Key Existing Controls &amp; Deficiencies</th>
+              <th style="width: 26%;" class="col-toc">Tests of Controls (TOC)</th>
+              <th style="width: 31%;" class="col-stot">Substantive Tests of Transactions (STOT)</th>
+            </tr>
+          </thead>
+          <tbody id="matrix-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- METHODOLOGY & SCENARIO DIAGNOSTIC -->
+    <section class="lower-grid" aria-label="Audit methodology and misstatement diagnostic">
+      <div class="card-wrapper">
+        <div class="method-card">
+          <div>
+            <span class="label">Figure 14-2 &amp; Figure 14-7</span>
+            <h2 class="section-title" style="margin-top: var(--space-xs);">4-Step Design Methodology &amp; ADA</h2>
+          </div>
+          <div class="method-step">
+            <span class="method-step-num">STEP 01</span>
+            <span class="method-step-title">Understand System of Internal Control &mdash; Sales</span>
+            <span class="method-step-desc">Study client flowcharts, use internal control questionnaires, and perform walkthrough tests of sales transactions.</span>
+          </div>
+          <div class="method-step">
+            <span class="method-step-num">STEP 02</span>
+            <span class="method-step-title">Assess Planned Control Risk &mdash; Sales</span>
+            <span class="method-step-desc">Evaluate separation of duties, three authorization points (credit, shipment, price), adequate documents, and internal verification.</span>
+          </div>
+          <div class="method-step">
+            <span class="method-step-num">STEP 03</span>
+            <span class="method-step-title">Determine Extent of Tests of Controls</span>
+            <span class="method-step-desc">Driven by planned reliance on controls. Accelerated filer public companies require sufficient testing for the ICFR opinion.</span>
+          </div>
+          <div class="method-step">
+            <span class="method-step-num">STEP 04</span>
+            <span class="method-step-title">Design TOC &amp; STOT (Nature, Timing, Extent)</span>
+            <span class="method-step-desc">Organize procedures from a Design Format into a Performance Format Audit Program (Figure 14-6) to execute TOC and STOT simultaneously.</span>
+          </div>
+          <div class="evidence-strip">
+            <span class="label">Audit Data Analytics (ADA) &middot; Process Mining</span>
+            <span style="font-size: 0.8125rem; color: var(--on-surface);">
+              Auditors use ERP transaction logs to map normal sales flow and flag unusual paths (who originated, timestamps, overrides), gathering evidence for Occurrence, Completeness, Accuracy, and Cutoff across 100% of transactions.
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-wrapper">
+        <div class="scenario-box">
+          <div>
+            <span class="label">Interactive Audit Risk Diagnostic</span>
+            <h2 class="section-title" style="margin-top: var(--space-xs);">Trace Misstatement Scenarios to Controls &amp; Tests</h2>
+            <p class="helper-text" style="margin-top: var(--space-xs);">
+              Select a Chapter 14 misstatement or fraud scenario to pinpoint the affected Business Function, Audit Objective, Control, and Audit Procedure.
+            </p>
+          </div>
+          <div class="scenario-buttons" id="scenario-buttons"></div>
+          <div class="scenario-output" id="scenario-output"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="source-footer">
+      <span>Source: Arens, A. A., Elder, R. J., Beasley, M. S., &amp; Hogan, C. E. (2023). <em>Auditing and Assurance Services: An Integrated Approach</em> (18th Global Edition), Chapters 6, 12, 13, 14, and 24.</span>
+      <span class="label">Hillsburg Hardware Co. Illustrative Framework</span>
+    </footer>
+  </div>
+
+  <script>
+    const STAGE_DATA = {
+      orders: {
+        code: `FUNCTION 01 · INSPECTOR`,
+        tag: `Initiates Cycle`,
+        title: `Processing Customer Orders`,
+        summary: `A customer's request for goods initiates the entire sales and collection cycle. Legally, it represents an offer to buy goods under specified terms. Receipt of the customer order typically triggers immediate creation of an internal sales order.`,
+        docs: [
+          `<strong>Customer Order:</strong> Request for merchandise by telephone, letter, printed form, salesperson, or electronic portal/EDI.`,
+          `<strong>Sales Order:</strong> Internal document communicating description, quantity, and related terms for goods ordered; used to document credit approval and shipment authorization.`
+        ],
+        controls: [
+          `<strong>Proper Authorization (Point 1 &amp; 3):</strong> Orders must come from valid customers at authorized prices, freight, and discount terms.`,
+          `<strong>Control C2:</strong> Recorded sales are supported by approved customer orders and authorized shipping documents.`,
+          `<strong>Automated Entry:</strong> System validates customer number against the approved customer database before generating a prenumbered sales order.`
+        ],
+        tests: [
+          `<strong>TOC (Proc. 13e):</strong> Examine customer order for evidence of proper approval and authorized terms.`,
+          `<strong>STOT (Proc. 13d &amp; 13e):</strong> Include customer order and sales order in the three-way match against the duplicate sales invoice and bill of lading.`,
+          `<strong>ADA / Automated Test:</strong> Attempt to input a nonexistent customer number to verify system rejection.`
+        ],
+        callout: `Primary Objective Link: Occurrence &amp; Accuracy. Without an authentic customer order, shipments or recorded sales risk being fictitious or misstated as to item and quantity.`
+      },
+      credit: {
+        code: `FUNCTION 02 · INSPECTOR`,
+        tag: `Authorization Gate`,
+        title: `Granting Credit`,
+        summary: `Before goods are shipped, an authorized person or automated control must approve credit for sales on account. Weak credit practices lead directly to excessive bad debts and uncollectible accounts receivable.`,
+        docs: [
+          `<strong>Customer Order / Sales Order:</strong> Carries the formal credit approval sign-off or electronic authorization timestamp serving as authority to ship.`,
+          `<strong>Customer Credit Limit Master File:</strong> Stores preapproved credit limits and current receivable balances.`
+        ],
+        controls: [
+          `<strong>Control C1:</strong> Credit is approved automatically by computer comparison to authorized credit limits (allows sale only when proposed order + existing balance &lt; credit limit).`,
+          `<strong>Separation of Duties:</strong> Credit-granting function is strictly separated from sales personnel to offset the natural incentive to maximize sales volume at the expense of bad-debt write-offs.`
+        ],
+        tests: [
+          `<strong>TOC (Proc. 13e):</strong> Examine sample of customer orders and sales orders for evidence of credit approval.`,
+          `<strong>Automated Control Test:</strong> Initiate test transaction exceeding a customer's credit limit when IT general controls are effective and observe system rejection.`,
+          `<strong>Inquiry &amp; Observation:</strong> Verify credit department personnel operate independently of the sales force.`
+        ],
+        callout: `Primary Impact: Prevents uncollectible receivables (Realizable Value in Phase III) and unauthorized shipments (Occurrence).`
+      },
+      shipping: {
+        code: `FUNCTION 03 · INSPECTOR`,
+        tag: `Revenue Trigger`,
+        title: `Shipping Goods`,
+        summary: `The critical point in the cycle at which the company transfers ownership/control of assets. Under accounting standards, revenue is recognized when the performance obligation is satisfied—typically upon shipment.`,
+        docs: [
+          `<strong>Shipping Document (Bill of Lading):</strong> Prepared at shipment (often automatically from sales order info); essential for proper billing and updating perpetual inventory records via barcodes/handheld scanners.`
+        ],
+        controls: [
+          `<strong>Proper Authorization (Point 2):</strong> Goods should leave the warehouse only after an authorized sales order.`,
+          `<strong>Control C4:</strong> Shipping documents are forwarded to billing daily and billed the subsequent day.`,
+          `<strong>Control C5:</strong> Shipping documents are prenumbered and accounted for weekly to detect unbilled shipments.`
+        ],
+        tests: [
+          `<strong>TOC (Proc. 10):</strong> Account for a numerical sequence of shipping documents to detect gaps or duplicates.`,
+          `<strong>STOT — Tracing (Proc. 11):</strong> Select a sample of shipping documents and trace forward to duplicate sales invoices and the sales journal (Completeness).`,
+          `<strong>STOT — Cutoff (Proc. 13c):</strong> Compare shipping dates on bills of lading against invoice and journal recording dates (Timing).`
+        ],
+        callout: `Starting Point for Tracing (Completeness): Every shipping document must result in a recorded sale. Missing numbers indicate potential unbilled shipments.`
+      },
+      billing: {
+        code: `FUNCTION 04 · INSPECTOR`,
+        tag: `Recording &amp; Posting`,
+        title: `Billing Customers &amp; Recording Sales`,
+        summary: `Informs the customer of the amount due and records the sale in real time across the sales transaction file, sales journal, accounts receivable database, and general ledger.`,
+        docs: [
+          `<strong>Sales Invoice:</strong> Bills customer for quantity shipped at authorized price, freight, and terms.`,
+          `<strong>Sales Transaction File &amp; Sales Journal:</strong> Chronological record of all billed sales.`,
+          `<strong>AR Database, AR Trial Balance &amp; Monthly Statement:</strong> Customer-level subsidiary records reconciled to the General Ledger.`
+        ],
+        controls: [
+          `<strong>Control C3 &amp; C6:</strong> Separation of billing, recording, and cash custody; batch totals of quantities shipped compared with quantities billed.`,
+          `<strong>Control C7 &amp; C8:</strong> Unit prices pulled from approved price list database; sales transactions internally verified.`,
+          `<strong>Control C9, C10, C11:</strong> Auto-posting to AR/GL; monthly AR-to-GL reconciliation; monthly statements sent to customers.`,
+          `<strong>Hillsburg Deficiency:</strong> Lack of internal verification to prevent duplicate recording of sales invoices.`
+        ],
+        tests: [
+          `<strong>STOT — Vouching (Proc. 14):</strong> Vouch recorded sales from sales journal backward to invoice, bill of lading, sales order, and customer order (Occurrence).`,
+          `<strong>STOT — Accuracy (Proc. 13b):</strong> Recompute prices and extensions; perform three-way match across invoice, bill of lading, and customer order.`,
+          `<strong>STOT — Posting (Proc. 1, 13a):</strong> Foot and cross-foot sales journal via audit software; trace totals to GL and individual invoices to AR database.`
+        ],
+        callout: `Starting Point for Vouching (Occurrence): Auditing backward from the Sales Journal tests for fictitious sales, unshipped goods, and duplicate invoice entries.`
+      }
+    };
+
+    const OBJECTIVES_DATA = [
+      {
+        id: `occurrence`,
+        num: `01`,
+        name: `Occurrence`,
+        assertion: `Occurrence`,
+        specific: `Recorded sales are for shipments actually made to nonfictitious customers.`,
+        direction: `vouch`,
+        directionLabel: `Vouching (Journal → Docs)`,
+        stages: [`orders`, `credit`, `shipping`, `billing`],
+        controls: [
+          `C1: Credit approved automatically by computer comparison to authorized credit limits.`,
+          `C2: Sales supported by authorized shipping documents and approved customer orders.`,
+          `C3: Separation of duties among billing, recording, and cash handling.`,
+          `C9: Monthly statements sent to customers.`
+        ],
+        deficiencies: `Hillsburg Deficiency: Lack of internal verification for the possibility of sales invoices being recorded more than once.`,
+        toc: [
+          `Examine customer order for credit approval (Proc. 13e).`,
+          `Examine sales invoice for supporting bill of lading and customer order (Proc. 13b).`,
+          `Observe whether monthly statements are sent (Proc. 6).`
+        ],
+        stot: [
+          `Review sales journal and database for unusual transactions and amounts (Proc. 1).`,
+          `Account for a sequence of sales invoices (Proc. 12).`,
+          `Vouch recorded sales from sales journal to sales invoice, bill of lading, sales order, and customer order (Proc. 14).`,
+          `Trace credits in AR database to source (collection vs. bad debt write-off).`
+        ]
+      },
+      {
+        id: `completeness`,
+        num: `02`,
+        name: `Completeness`,
+        assertion: `Completeness`,
+        specific: `Existing sales transactions are recorded; all GAAP-required sales disclosures are included.`,
+        direction: `trace`,
+        directionLabel: `Tracing (Shipping Doc → Journal)`,
+        stages: [`shipping`, `billing`],
+        controls: [
+          `C4: Shipping documents forwarded to billing daily and billed the subsequent day.`,
+          `C5: Shipping documents are prenumbered and accounted for weekly.`,
+          `C6: Batch totals of quantities shipped compared with quantities billed.`
+        ],
+        deficiencies: `None noted for Hillsburg completeness controls, though unbilled shipments remain a risk whenever shipping-to-billing matching breaks down.`,
+        toc: [
+          `Account for a numerical sequence of shipping documents (Proc. 10).`,
+          `Examine file of batch totals for initials of data control clerk (Proc. 8).`
+        ],
+        stot: [
+          `Trace selected shipping documents to the sales journal to ensure each shipment is billed and recorded (Proc. 11).`,
+          `Perform substantive analytical procedures to test overall revenue completeness when controls are adequate.`
+        ]
+      },
+      {
+        id: `accuracy`,
+        num: `03`,
+        name: `Accuracy`,
+        assertion: `Accuracy`,
+        specific: `Recorded sales are for the amount of goods shipped and are correctly billed and recorded; footnote disclosures accurately measured and described.`,
+        direction: `match`,
+        directionLabel: `3-Way Match & Recomputation`,
+        stages: [`orders`, `shipping`, `billing`],
+        controls: [
+          `C2: Supported by authorized shipping documents and approved customer orders.`,
+          `C6: Batch totals of quantities shipped compared with quantities billed.`,
+          `C7: Unit selling prices obtained from approved price list database.`,
+          `C8: Sales transactions internally verified.`,
+          `C9: Monthly statements sent to customers.`
+        ],
+        deficiencies: `Manual price overrides or unverified extensions can introduce billing misstatements.`,
+        toc: [
+          `Examine sales invoice for supporting documents and internal verification (Proc. 13b).`,
+          `Examine file of batch totals for initials of data control clerk (Proc. 8).`,
+          `Examine approved price list for accuracy and proper authorization (Proc. 9).`,
+          `Observe whether monthly statements are sent (Proc. 6).`
+        ],
+        stot: [
+          `Trace entries in sales journal to duplicate sales invoices (Proc. 13b).`,
+          `Recompute prices and extensions on sales invoices (Proc. 13b).`,
+          `Three-way match: Vouch details on sales invoices to shipping documents (Proc. 13c), sales order (Proc. 13d), and customer order (Proc. 13e).`
+        ]
+      },
+      {
+        id: `posting`,
+        num: `04`,
+        name: `Posting & Summarization`,
+        assertion: `Accuracy`,
+        specific: `Sales transactions are properly included in the accounts receivable database and are correctly summarized.`,
+        direction: `overview`,
+        directionLabel: `Footing & Master-File Tracing`,
+        stages: [`billing`],
+        controls: [
+          `C10: Computer automatically posts transactions to AR database and general ledger.`,
+          `C11: AR database reconciled to the general ledger on a monthly basis.`,
+          `C9: Monthly statements sent to customers.`
+        ],
+        deficiencies: `Posting to wrong customer accounts is mitigated by monthly statements (C9) and independent AR-to-GL reconciliations (C11).`,
+        toc: [
+          `Examine evidence that AR database is reconciled to the general ledger monthly (Proc. 7).`,
+          `Observe whether monthly statements are sent (Proc. 6).`
+        ],
+        stot: [
+          `Trace selected sales invoices from sales journal to AR database and test for amount, date, and invoice number (Proc. 13a).`,
+          `Use audit software to foot and cross-foot the sales journal and trace totals to the general ledger (Proc. 1).`
+        ]
+      },
+      {
+        id: `classification`,
+        num: `05`,
+        name: `Classification`,
+        assertion: `Classification`,
+        specific: `Sales transactions are properly classified (e.g., cash vs. credit sales, operating asset sales excluded, segmented revenue lines).`,
+        direction: `overview`,
+        directionLabel: `Nondirectional Inspection`,
+        stages: [`billing`],
+        controls: [
+          `C8: Sales transactions internally verified for proper account classification.`,
+          `Automated chart-of-accounts coding in billing application.`
+        ],
+        deficiencies: `Misclassification risk rises when companies sell operating assets (e.g., buildings) or report segmented revenue streams.`,
+        toc: [
+          `Examine sales documentation for evidence of internal verification of account classification (Proc. 13b).`
+        ],
+        stot: [
+          `Examine supporting documents to determine proper classification and compare with actual general ledger account charged (Proc. 13b).`
+        ]
+      },
+      {
+        id: `timing`,
+        num: `06`,
+        name: `Timing (Cutoff)`,
+        assertion: `Cutoff`,
+        specific: `Sales transactions are recorded on the correct dates (billed and recorded promptly upon shipment).`,
+        direction: `overview`,
+        directionLabel: `Date Comparison (Ship vs. Journal)`,
+        stages: [`shipping`, `billing`],
+        controls: [
+          `C4: Shipping documents forwarded to billing daily and billed the subsequent day.`,
+          `C10: Automated real-time recording upon entry of bill of lading / shipment.`
+        ],
+        deficiencies: `Year-end shipping delays or early revenue recognition prior to shipment create cutoff misstatements.`,
+        toc: [
+          `Observe whether shipping documents are forwarded daily to billing and verify prompt billing timing.`
+        ],
+        stot: [
+          `Compare dates on selected bills of lading / shipping documents with dates on duplicate sales invoices, sales journal, and AR database (Proc. 13c, 13b, 13a).`
+        ]
+      },
+      {
+        id: `presentation`,
+        num: `07`,
+        name: `Presentation`,
+        assertion: `Presentation`,
+        specific: `Sales revenue is properly aggregated and related disclosures in the financial statements are relevant and understandable.`,
+        direction: `overview`,
+        directionLabel: `Disclosure Review`,
+        stages: [`billing`],
+        controls: [
+          `Independent review (e.g., CFO / controller) of financial statements and revenue footnote disclosures for aggregation, relevance, and understandability.`
+        ],
+        deficiencies: `Complex or unusual sales contracts (e.g., related-party sales, consignment, right of return) risk omitted or unclear footnote disclosures.`,
+        toc: [
+          `Inspect evidence of management/controller review of financial statement aggregation and footnote disclosures.`
+        ],
+        stot: [
+          `Examine contract terms for large or unusual sales transactions and review revenue recognition policies/footnotes for adequate, relevant, and understandable disclosure (Proc. 24).`
+        ]
+      }
+    ];
+
+    const SCENARIOS = [
+      {
+        id: `sc-duplicate`,
+        label: `Scenario 01`,
+        title: `Sales invoice recorded twice in sales journal`,
+        risk: `Overstatement of Sales & AR`,
+        stage: `Billing & Recording Sales`,
+        objective: `Occurrence`,
+        control: `Hillsburg Deficiency (no internal verification preventing duplicate recording of invoices)`,
+        direction: `Vouching (backward from Sales Journal) & Sequence Check`,
+        procedure: `Account for numerical sequence of sales invoices in sales journal watching for duplicate numbers (Proc. 12); vouch recorded entries to unique bills of lading (Proc. 14).`
+      },
+      {
+        id: `sc-unbilled`,
+        label: `Scenario 02`,
+        title: `Goods shipped to customer but never billed`,
+        risk: `Understatement of Sales & AR`,
+        stage: `Shipping Goods -> Billing`,
+        objective: `Completeness`,
+        control: `C5 (Prenumbered shipping docs accounted weekly) & C6 (Batch totals shipped vs. billed)`,
+        direction: `Tracing (forward from Shipping Document to Sales Journal)`,
+        procedure: `Account for numerical sequence of shipping documents (Proc. 10) and trace selected shipping documents forward to duplicate sales invoices and the sales journal (Proc. 11).`
+      },
+      {
+        id: `sc-cutoff`,
+        label: `Scenario 03`,
+        title: `December 2023 shipment recorded in January 2024`,
+        risk: `Period Cutoff Misstatement`,
+        stage: `Shipping Goods & Billing`,
+        objective: `Timing (Cutoff)`,
+        control: `C4 (Shipping docs sent daily & billed next day) or automated real-time billing on shipment`,
+        direction: `Date Comparison (Shipping Doc Date vs. Invoice & Journal Date)`,
+        procedure: `Compare dates on bills of lading near year-end with dates on duplicate sales invoices, sales journal, and AR database (Proc. 13c, 13b, 13a).`
+      },
+      {
+        id: `sc-credit`,
+        label: `Scenario 04`,
+        title: `Salesperson pushes order for uncreditworthy buyer`,
+        risk: `Excessive Bad Debts / Uncollectible AR`,
+        stage: `Granting Credit`,
+        objective: `Occurrence & Realizable Value (Phase III)`,
+        control: `C1 (Automated credit limit comparison) & Separation of Credit from Sales`,
+        direction: `Control Inspection & Automated System Test`,
+        procedure: `Examine customer order for credit approval (Proc. 13e); test automated control by attempting to enter an order exceeding a customer's credit limit.`
+      }
+    ];
+
+    let currentStage = 'orders';
+    let currentDirection = 'overview';
+    let currentObjective = 'all';
+    let currentScenario = 'sc-duplicate';
+
+    function setDirectionMode(mode) {
+      currentDirection = mode;
+      const modes = ['overview', 'vouch', 'trace', 'match'];
+      modes.forEach(function(m) {
+        const btn = document.getElementById('dir-btn-' + m);
+        if (!btn) return;
+        btn.classList.remove('is-active', 'is-active-teal', 'is-active-purple');
+        if (m === mode) {
+          if (m === 'trace') btn.classList.add('is-active-teal');
+          else if (m === 'match') btn.classList.add('is-active-purple');
+          else btn.classList.add('is-active');
+        }
+      });
+
+      const banner = document.getElementById('direction-banner');
+      const titleEl = document.getElementById('dir-banner-title');
+      const detailEl = document.getElementById('dir-banner-detail');
+      const tagsEl = document.getElementById('dir-banner-tags');
+      const captionEl = document.getElementById('svg-mode-caption');
+
+      const vouchLayer = document.getElementById('svg-layer-vouch');
+      const traceLayer = document.getElementById('svg-layer-trace');
+      const matchLayer = document.getElementById('svg-layer-match');
+
+      if (banner) {
+        banner.className = 'direction-banner mode-' + mode;
+      }
+
+      if (mode === 'overview') {
+        if (titleEl) titleEl.textContent = `System Overview: End-to-End Sales Transaction Processing`;
+        if (detailEl) detailEl.textContent = `Documents flow left-to-right from Customer Order through Shipping Document and Sales Invoice into the Sales Journal and General Ledger / AR Database. Both Vouching and Tracing paths are shown for comparison.`;
+        if (tagsEl) tagsEl.innerHTML = `<span class="tag">Lane 1: Sales</span><span class="tag-neutral tag">7 Audit Objectives</span>`;
+        if (captionEl) captionEl.textContent = `Click any document box or Business Function`;
+        if (vouchLayer) vouchLayer.style.display = '';
+        if (traceLayer) traceLayer.style.display = '';
+        if (matchLayer) matchLayer.style.display = 'none';
+      } else if (mode === 'vouch') {
+        if (titleEl) titleEl.textContent = `Direction: Vouching (Sales Journal -> Source Documents) — Tests Occurrence`;
+        if (detailEl) detailEl.textContent = `Start in the Sales Journal and vouch backward to the Duplicate Sales Invoice, Shipping Document, and Customer Order. Tests for overstatement (fictitious sales, unshipped goods, duplicate entries). Testing forward for occurrence is a serious audit deficiency.`;
+        if (tagsEl) tagsEl.innerHTML = `<span class="tag">Occurrence Objective</span><span class="tag-error tag">Overstatement Risk</span>`;
+        if (captionEl) captionEl.textContent = `Active Path: Journal -> Invoice -> Shipping Doc -> Order`;
+        if (vouchLayer) vouchLayer.style.display = '';
+        if (traceLayer) traceLayer.style.display = 'none';
+        if (matchLayer) matchLayer.style.display = 'none';
+      } else if (mode === 'trace') {
+        if (titleEl) titleEl.textContent = `Direction: Tracing (Shipping Document -> Sales Journal) — Tests Completeness`;
+        if (detailEl) detailEl.textContent = `Start at the prenumbered Shipping Document (Bill of Lading) and trace forward to the Duplicate Sales Invoice and Sales Journal. Tests for omitted / unbilled shipments (understatement). Requires accounting for sequence of shipping documents first.`;
+        if (tagsEl) tagsEl.innerHTML = `<span class="tag tag-teal">Completeness Objective</span><span class="tag-warn tag">Understatement Risk</span>`;
+        if (captionEl) captionEl.textContent = `Active Path: Shipping Doc -> Invoice -> Journal`;
+        if (vouchLayer) vouchLayer.style.display = 'none';
+        if (traceLayer) traceLayer.style.display = '';
+        if (matchLayer) matchLayer.style.display = 'none';
+      } else if (mode === 'match') {
+        if (titleEl) titleEl.textContent = `Three-Way Match (Customer Order <-> Shipping Doc <-> Sales Invoice) — Tests Accuracy`;
+        if (detailEl) detailEl.textContent = `For Accuracy, Timing, and Classification, direction of testing is nondirectional. In a three-way match, the auditor compares item descriptions and quantities across the Customer Order, Shipping Document, and Sales Invoice while checking approved prices.`;
+        if (tagsEl) tagsEl.innerHTML = `<span class="tag tag-neutral">Accuracy Objective</span><span class="tag">Nondirectional Test</span>`;
+        if (captionEl) captionEl.textContent = `Active Comparison: Order <-> Shipping Doc <-> Invoice`;
+        if (vouchLayer) vouchLayer.style.display = 'none';
+        if (traceLayer) traceLayer.style.display = 'none';
+        if (matchLayer) matchLayer.style.display = '';
+      }
+
+      updateDiagramHighlights();
+    }
+
+    function selectStage(stageId) {
+      currentStage = stageId;
+      const data = STAGE_DATA[stageId];
+      if (!data) return;
+
+      const codeEl = document.getElementById('insp-code');
+      const tagEl = document.getElementById('insp-tag');
+      const titleEl = document.getElementById('insp-title');
+      const summaryEl = document.getElementById('insp-summary');
+      const docsEl = document.getElementById('insp-docs');
+      const controlsEl = document.getElementById('insp-controls');
+      const testsEl = document.getElementById('insp-tests');
+      const calloutEl = document.getElementById('insp-callout-text');
+
+      if (codeEl) codeEl.textContent = data.code;
+      if (tagEl) tagEl.textContent = data.tag;
+      if (titleEl) titleEl.textContent = data.title;
+      if (summaryEl) summaryEl.textContent = data.summary;
+      if (docsEl) docsEl.innerHTML = data.docs.map(function(item) { return `<li>` + item + `</li>`; }).join('');
+      if (controlsEl) controlsEl.innerHTML = data.controls.map(function(item) { return `<li>` + item + `</li>`; }).join('');
+      if (testsEl) testsEl.innerHTML = data.tests.map(function(item) { return `<li>` + item + `</li>`; }).join('');
+      if (calloutEl) calloutEl.textContent = data.callout;
+
+      updateDiagramHighlights();
+    }
+
+    function updateDiagramHighlights() {
+      const stages = ['orders', 'credit', 'shipping', 'billing'];
+      let activeStagesByObj = ['orders', 'credit', 'shipping', 'billing'];
+
+      if (currentObjective !== 'all') {
+        const foundObj = OBJECTIVES_DATA.find(function(o) { return o.id === currentObjective; });
+        if (foundObj) activeStagesByObj = foundObj.stages;
+      }
+
+      stages.forEach(function(st) {
+        const fnBtn = document.getElementById('fn-node-' + st);
+        const testBtn = document.getElementById('test-node-' + st);
+        [fnBtn, testBtn].forEach(function(el) {
+          if (!el) return;
+          el.classList.remove('is-selected', 'is-highlighted-vouch', 'is-highlighted-trace', 'is-highlighted-match', 'is-dimmed');
+          if (st === currentStage) {
+            el.classList.add('is-selected');
+          }
+          if (currentObjective !== 'all' && activeStagesByObj.indexOf(st) === -1) {
+            el.classList.add('is-dimmed');
+          }
+          if (currentDirection === 'vouch' && (st === 'billing' || st === 'shipping' || st === 'orders')) {
+            el.classList.add('is-highlighted-vouch');
+          } else if (currentDirection === 'trace' && (st === 'shipping' || st === 'billing')) {
+            el.classList.add('is-highlighted-trace');
+          } else if (currentDirection === 'match' && (st === 'orders' || st === 'shipping' || st === 'billing')) {
+            el.classList.add('is-highlighted-match');
+          }
+        });
+      });
+
+      const docMap = {
+        'svg-doc-orders': 'orders',
+        'svg-doc-shipping': 'shipping',
+        'svg-doc-invoice': 'billing',
+        'svg-doc-journal': 'billing',
+        'svg-doc-gl': 'billing'
+      };
+
+      Object.keys(docMap).forEach(function(svgId) {
+        const box = document.getElementById(svgId);
+        if (!box) return;
+        box.classList.remove('is-selected', 'is-vouch-active', 'is-trace-active', 'is-match-active');
+        if (docMap[svgId] === currentStage) {
+          box.classList.add('is-selected');
+        }
+        if (currentDirection === 'vouch' && svgId !== 'svg-doc-gl') {
+          box.classList.add('is-vouch-active');
+        } else if (currentDirection === 'trace' && (svgId === 'svg-doc-shipping' || svgId === 'svg-doc-invoice' || svgId === 'svg-doc-journal')) {
+          box.classList.add('is-trace-active');
+        } else if (currentDirection === 'match' && (svgId === 'svg-doc-orders' || svgId === 'svg-doc-shipping' || svgId === 'svg-doc-invoice')) {
+          box.classList.add('is-match-active');
+        }
+      });
+    }
+
+    function selectObjective(objId) {
+      currentObjective = objId;
+      const pills = document.querySelectorAll('.obj-pill');
+      pills.forEach(function(p) {
+        p.classList.remove('is-active');
+      });
+      const activePill = document.getElementById('obj-pill-' + objId);
+      if (activePill) activePill.classList.add('is-active');
+
+      if (objId !== 'all') {
+        const obj = OBJECTIVES_DATA.find(function(o) { return o.id === objId; });
+        if (obj) {
+          setDirectionMode(obj.direction);
+          if (obj.stages.length > 0 && obj.stages.indexOf(currentStage) === -1) {
+            selectStage(obj.stages[0]);
+          }
+        }
+      } else {
+        updateDiagramHighlights();
+      }
+      renderMatrixTable();
+    }
+
+    function resetMatrixFilters() {
+      const searchEl = document.getElementById('search-matrix');
+      const focusEl = document.getElementById('focus-column');
+      if (searchEl) searchEl.value = '';
+      if (focusEl) focusEl.value = 'all';
+      setDirectionMode('overview');
+      selectObjective('all');
+    }
+
+    function renderMatrixTable() {
+      const tbody = document.getElementById('matrix-tbody');
+      const countLabel = document.getElementById('matrix-count-label');
+      const searchEl = document.getElementById('search-matrix');
+      const focusEl = document.getElementById('focus-column');
+      if (!tbody) return;
+
+      const query = searchEl ? searchEl.value.trim().toLowerCase() : '';
+      const focusCol = focusEl ? focusEl.value : 'all';
+
+      const filtered = OBJECTIVES_DATA.filter(function(item) {
+        if (currentObjective !== 'all' && item.id !== currentObjective) return false;
+        if (!query) return true;
+        const haystack = [
+          item.name,
+          item.assertion,
+          item.specific,
+          item.directionLabel,
+          item.deficiencies,
+          item.controls.join(' '),
+          item.toc.join(' '),
+          item.stot.join(' ')
+        ].join(' ').toLowerCase();
+        return haystack.indexOf(query) !== -1;
+      });
+
+      if (countLabel) {
+        countLabel.textContent = `Showing ` + filtered.length + ` of 7 objectives`;
+      }
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="padding: var(--space-lg); color: var(--on-surface-variant);">No audit objectives match your current filter. Click "Reset Objective Filters" to view all seven transaction-related audit objectives.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(function(row) {
+        const rowClass = (currentObjective === row.id) ? 'is-highlighted' : '';
+        const controlsHtml = `<ul class="cell-list">` +
+          row.controls.map(function(c) { return `<li>` + c + `</li>`; }).join('') +
+          `<li style="color: var(--error); margin-top: var(--space-xs);"><strong>Note:</strong> ` + row.deficiencies + `</li>` +
+          `</ul>`;
+        const tocHtml = `<ul class="cell-list">` + row.toc.map(function(t) { return `<li>` + t + `</li>`; }).join('') + `</ul>`;
+        const stotHtml = `<ul class="cell-list">` + row.stot.map(function(s) { return `<li>` + s + `</li>`; }).join('') + `</ul>`;
+
+        const showControls = (focusCol === 'all' || focusCol === 'controls');
+        const showToc = (focusCol === 'all' || focusCol === 'toc');
+        const showStot = (focusCol === 'all' || focusCol === 'stot');
+
+        return `<tr class="` + rowClass + `">
+          <td>
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+              <span class="label">Objective ` + row.num + ` &middot; Assertion: ` + row.assertion + `</span>
+              <strong style="font-size: 0.9375rem;">` + row.name + `</strong>
+              <span style="font-size: 0.8125rem; color: var(--on-surface-variant);">` + row.specific + `</span>
+              <span class="tag" style="width: fit-content; margin-top: 4px;">` + row.directionLabel + `</span>
+            </div>
+          </td>
+          <td style="` + (showControls ? '' : 'opacity: 0.35;') + `">` + controlsHtml + `</td>
+          <td style="` + (showToc ? '' : 'opacity: 0.35;') + `">` + tocHtml + `</td>
+          <td style="` + (showStot ? '' : 'opacity: 0.35;') + `">` + stotHtml + `</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function selectScenario(scId) {
+      currentScenario = scId;
+      renderScenarios();
+    }
+
+    function renderScenarios() {
+      const btnContainer = document.getElementById('scenario-buttons');
+      const outputContainer = document.getElementById('scenario-output');
+      if (!btnContainer || !outputContainer) return;
+
+      btnContainer.innerHTML = SCENARIOS.map(function(sc) {
+        const cls = (sc.id === currentScenario) ? 'scenario-btn is-active' : 'scenario-btn';
+        return `<button type="button" class="` + cls + `" onclick="selectScenario('` + sc.id + `')">
+          <span class="label">` + sc.label + `</span>
+          <span style="font-size: 0.875rem; font-weight: 600; color: var(--on-surface);">` + sc.title + `</span>
+        </button>`;
+      }).join('');
+
+      const active = SCENARIOS.find(function(s) { return s.id === currentScenario; }) || SCENARIOS[0];
+      outputContainer.innerHTML = `
+        <div class="scenario-kv">
+          <span class="label">Business Function</span>
+          <strong>` + active.stage + `</strong>
+        </div>
+        <div class="scenario-kv">
+          <span class="label">Audit Objective &amp; Risk</span>
+          <strong>` + active.objective + ` &middot; ` + active.risk + `</strong>
+        </div>
+        <div class="scenario-kv">
+          <span class="label">Relevant Control / Deficiency</span>
+          <span>` + active.control + `</span>
+        </div>
+        <div class="scenario-kv">
+          <span class="label">Audit Testing Direction</span>
+          <span class="mono-val">` + active.direction + `</span>
+        </div>
+        <div class="scenario-kv scenario-kv-full">
+          <span class="label">Recommended Audit Procedure (Hillsburg Format)</span>
+          <span style="margin-top: 4px;">` + active.procedure + `</span>
+        </div>
+      `;
+    }
+
+    // Initialize view
+    (function init() {
+      setDirectionMode('overview');
+      selectStage('orders');
+      renderMatrixTable();
+      renderScenarios();
+    })();
+  </script>
+</body>
+</html>
